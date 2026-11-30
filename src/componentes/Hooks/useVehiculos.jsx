@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import axios from 'axios'
-const URL_BASE = 'http://localhost:3000/api'
 const MAX_TEXTOS = 3
 const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'webp']
 const MAX_MB = 5
@@ -129,8 +128,6 @@ export default function useVehiculo() {
             ),
         }))
 
-        // Las imágenes de los textos que quedan después "suben" un lugar,
-        // porque la imagen N siempre acompaña al texto N
         setImagenes((anteriores) => {
             const nuevas = { ...anteriores }
 
@@ -179,9 +176,9 @@ export default function useVehiculo() {
 
         try {
             if (esNuevo) {
-                await axios.post(`${URL_BASE}/vehiculos`, formData, config)
+                await axios.post(`http://localhost:3000/api/vehiculos`, formData, config)
             } else {
-                await axios.put(`${URL_BASE}/vehiculos/${id}`, formData, config)
+                await axios.put(`http://localhost:3000/api/vehiculos/${id}`, formData, config)
             }
 
             alert(esNuevo ? 'Vehículo agregado correctamente' : 'Cambios guardados correctamente')
