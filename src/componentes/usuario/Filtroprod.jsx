@@ -1,4 +1,5 @@
-
+import { useEffect, useState } from 'react'
+import axios from 'axios'
 import '../../styles/Filtroprod.css'
 
 import suvdeportivo from '../../imagenes/Filtrocategoria/suvdeportivo.png'
@@ -7,46 +8,60 @@ import coupe from '../../imagenes/Filtrocategoria/coupe.png'
 import descapotable from '../../imagenes/Filtrocategoria/descapotable.png'
 import superdeportivo from '../../imagenes/Filtrocategoria/superdeportivo.png'
 
-const categorias = [
-  { id: 'Suv Deportivo', nombre: 'Suv Deportivo', imagen: suvdeportivo },
-  { id: 'Sedán', nombre: 'Sedán', imagen: sedan },
-  { id: 'Coupé', nombre: 'Coupé', imagen: coupe },
-  { id: 'Descapotable', nombre: 'Descapotable', imagen: descapotable },
-  { id: 'Superdeportivo', nombre: 'Superdeportivo', imagen: superdeportivo },
-]
+const imagenesCategorias = {
+  'SUV Deportivo': suvdeportivo,
+  'Sedán': sedan,
+  'Coupé': coupe,
+  'Descapotable': descapotable,
+  'SuperDeportivo': superdeportivo
+}
 
-const marcas = ['BMW', 'Lamborghini', 'Pagani', 'Ferrari']
+export default function Filrosprod({ onCambios, onLimpiar }) {
+  const [categorias, setCategorias] = useState([])
+  const [marcas, setMarcas] = useState([])
 
-export default function Filrosprod({ onCambios }) {
+  const config = {
+    headers: { Authorization: localStorage.getItem('token') }
+  }
+
+  useEffect(() => {
+    axios.get('http://localhost:3000/api/tipo-vehiculo', config)
+      .then((res) => setCategorias(res.data.tipo_vehiculos))
+      .catch((error) => console.error(error))
+
+    axios.get('http://localhost:3000/api/marcas', config)
+      .then((res) => setMarcas(res.data.marcas))
+      .catch((error) => console.error(error))
+  }, [])
+
+  function leerFiltros(e) {
+    const datos = new FormData(e.currentTarget)
+    onCambios({
+      categoria: datos.get('categoria'),
+      marcas: datos.getAll('marca'),
+      precioMinimo: datos.get('precio-minimo'),
+      precioMaximo: datos.get('precio-maximo')
+    })
+  }
+
+  function limpiarFiltros() {
+    onCambios({categoria: '', marcas: [], precioMinimo: '', precioMaximo: ''})
+    onLimpiar?.()
+  }
+
   return (
     <aside className="filtros" aria-label="Filtros de búsqueda">
-
-      <form onChange={(e) => {
-        const datos = new FormData(e.currentTarget)
-
-        onCambios({
-          categoria: datos.get('categoria'),
-          marcas: datos.getAll('marca'),
-          precioMinimo: datos.get('precio-minimo'),
-          precioMaximo: datos.get('precio-maximo')
-        })
-      }}>
+      <form onChange={leerFiltros} onReset={limpiarFiltros}>
 
         <fieldset className="filtros__grupo">
           <legend className="filtros__titulo">Categoría</legend>
 
           <div className="filtros__categorias">
             {categorias.map((cat) => (
-              <label key={cat.id} className="filtros__opcion">
-                <input
-                  className="filtros__control"
-                  type="radio"
-                  name="categoria"
-                  value={cat.id}
-                />
-
+              <label key={cat.tipo_id} className="filtros__opcion">
+                <input className="filtros__control" type="radio" name="categoria" value={cat.tipo_id} />
                 <span className="filtros__tile">
-                  <img src={cat.imagen} alt="" />
+                  <img src={imagenesCategorias[cat.nombre]} alt="" />
                   <span>{cat.nombre}</span>
                 </span>
               </label>
@@ -59,15 +74,9 @@ export default function Filrosprod({ onCambios }) {
 
           <div className="filtros__marcas">
             {marcas.map((marca) => (
-              <label key={marca} className="filtros__opcion">
-                <input
-                  className="filtros__control"
-                  type="checkbox"
-                  name="marca"
-                  value={marca}
-                />
-
-                <span className="filtros__chip">{marca}</span>
+              <label key={marca.marca_id} className="filtros__opcion">
+                <input className="filtros__control" type="checkbox" name="marca" value={marca.marca_id} />
+                <span className="filtros__chip">{marca.nombre}</span>
               </label>
             ))}
           </div>
@@ -88,6 +97,10 @@ export default function Filrosprod({ onCambios }) {
             </label>
           </div>
         </fieldset>
+
+        <button type="reset" className="filtros__limpiar">
+          Limpiar filtros
+        </button>
 
       </form>
     </aside>

@@ -19,8 +19,15 @@ function IconoFlechaDerecha({ tamano = 26 }) {
 export default function Home() {
   const [vehiculos, setVehiculos] = useState([])
 
+  const config = {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      'bd-Autorizacion': '48401155'
+    }
+  };
+
   useEffect(() => {
-    axios.get('http://localhost:3000/api/vehiculos')
+    axios.get('http://localhost:3000/api/vehiculos', config)
       .then((respuesta) => {
         setVehiculos(respuesta.data.slice(0, 3))
       })
@@ -106,15 +113,15 @@ export default function Home() {
       </section>
 
       {/* ===== Elegí tu auto ===== */}
-     {/* ===== Elegí tu auto ===== */}
-<section className="catalogo">
-  <h2 className="titulo-seccion">
-    ¡¡Elegí tu auto y aprovechá tu tasa del 0% en intereses!!
-  </h2>
+      {/* ===== Elegí tu auto ===== */}
+      <section className="catalogo">
+        <h2 className="titulo-seccion">
+          ¡¡Elegí tu auto y aprovechá tu tasa del 0% en intereses!!
+        </h2>
 
-  <Tarjetas autos={vehiculos} />
-</section>
-  
+        <Tarjetas autos={vehiculos} />
+      </section>
+
     </main>
   )
 }

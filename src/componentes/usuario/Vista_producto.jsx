@@ -1,157 +1,273 @@
+
+import { useState } from 'react'
+import { Link } from 'wouter'
 import '../../styles/Vista_producto.css'
 
-const miniaturas = [1, 2, 3, 4, 5]
+// ---------- Formato de los datos ----------
 
-const metricas = [
-  { id: 'velocidad', etiqueta: 'Velocidad Maxima', valor: '350 KM/h' },
-  { id: 'aceleracion', etiqueta: 'Aceleracion 0 a 100km/h', valor: '2,6s' },
-  { id: 'potencia', etiqueta: 'Potencia', valor: '760CV' },
-  { id: 'kilometraje', etiqueta: 'Kilometraje', valor: '12000KM' },
-]
+const dato = (valor) =>
+  valor === null || valor === undefined || valor === '' ? '—' : String(valor)
 
-// Cada sublista es una columna de la ficha técnica
-const ficha = [
-  ['Modelo: Zonda 760', 'Marca: Pagani', 'Año: 2017'],
-  ['Motor: V12 7.2L', 'Motorizacion: Nafta', 'Cilindrada: 7.3 L'],
-  ['Transmisión: Transmision Manual 6V', 'Tracción Tracción Trasera (RWD)', 'Tipo: SuperDeportivo'],
-  ['Color: Gris'],
-]
+const entero = (valor, sufijo = '') => {
+  const n = Number(valor)
+  return Number.isFinite(n) && valor !== null && valor !== ''
+    ? `${n.toLocaleString('en-US')}${sufijo}`
+    : '—'
+}
 
-// posicion: dónde va la imagen respecto del texto
-// 'derecha' | 'izquierda' | 'completa' (imagen ancha entre el título y el texto)
-const razones = [
-  {
-    id: 1,
-    posicion: 'derecha',
-    titulo: 'Diseño exclusivo y personalidad inconfundible',
-    imagen: '/img/producto/diseno.jpg',
-    texto:
-      'El Pagani Zonda 760 destaca por su diseño agresivo y sofisticado, donde cada línea de la carrocería cumple una función estética y aerodinámica. Sus proporciones, sus detalles artesanales y sus elementos inspirados en la competición le otorgan una presencia única. Es un vehículo que combina elegancia italiana con una identidad visual inconfundible, pensado para quienes buscan diferenciarse de los deportivos convencionales.',
-  },
-  {
-    id: 2,
-    posicion: 'izquierda',
-    titulo: 'Potencia y rendimiento extraordinarios',
-    imagen: '/img/producto/potencia.jpg',
-    texto:
-      'En las versiones Zonda 760 equipadas con el motor Mercedes-AMG V12 atmosférico de 7,3 litros, la potencia alcanza aproximadamente los 760 CV. Esta configuración ofrece una respuesta mecánica directa y un sonido característico que forma parte de su personalidad. Su enfoque en el rendimiento, la aceleración y la conexión con el conductor lo convierte en una propuesta excepcional para los apasionados por la ingeniería automotriz.',
-  },
-  {
-    id: 3,
-    posicion: 'completa',
-    titulo: 'Una experiencia extraordinaria',
-    imagen: '/img/producto/experiencia.jpg',
-    texto:
-      'El Pagani Zonda 760 combina la potencia de su motor V12, una construcción ligera y una ingeniería excepcional para ofrecer una experiencia de conducción intensa y envolvente. Su diseño, artesanía y exclusividad reflejan la tradición italiana y el espíritu de un auténtico hiperdeportivo, pensado para quienes buscan mucho más que velocidad: una conexión única con el automóvil y una personalidad que lo distingue de cualquier otro.',
-  },
-]
+const cilindrada = (valor) => {
+  const n = Number(valor)
+  if (!Number.isFinite(n) || n <= 0) return '—'
+  return n < 100 ? `${n} L` : `${n.toLocaleString('en-US')} cc`
+}
 
-// Si la imagen todavía no existe se oculta y queda el recuadro limpio
 const ocultarSiFalla = (e) => {
   e.currentTarget.style.display = 'none'
 }
 
+const parrafos = (texto, clase) =>
+  String(texto ?? '')
+    .split(/\n+/)
+    .filter(Boolean)
+    .map((parrafo, i) => (
+      <p key={i} className={clase}>
+        {parrafo}
+      </p>
+    ))
+
+// ---------- Subcomponente ----------
+
 function Razon({ posicion, titulo, imagen, texto }) {
-  const imagenEl = (
-    <div className="razon__imagen">
-      <img src={imagen} alt="" onError={ocultarSiFalla} />
-    </div>
-  )
-
-  if (posicion === 'completa') {
-    return (
-      <article className="razon razon--completa">
-        <h3 className="razon__titulo">{titulo}</h3>
-        {imagenEl}
-        <p className="razon__texto">{texto}</p>
-      </article>
-    )
-  }
-
   return (
     <article className={`razon razon--${posicion}`}>
       <div className="razon__cuerpo">
         <h3 className="razon__titulo">{titulo}</h3>
-        <p className="razon__texto">{texto}</p>
+        {parrafos(texto, 'razon__texto')}
       </div>
-      {imagenEl}
+
+      <div className={`razon__imagen${imagen ? '' : ' razon__imagen--vacia'}`}>
+        {imagen ? (
+          <img src={imagen} alt="" onError={ocultarSiFalla} />
+        ) : (
+          <span>Imagen</span>
+        )}
+      </div>
     </article>
   )
 }
 
-export default function VistaProducto() {
+// ---------- Vista ----------
+
+export default function VistaProducto({ auto }) {
+  const [fotoActiva, setFotoActiva] = useState(0)
+
+  if (!auto) {
+    return (
+      <main className="producto-vista producto-vacio">
+        <h1>No hay un vehículo seleccionado</h1>
+        <p>Elegí un auto desde el listado para ver su detalle.</p>
+        <Link href="/Modelos" className="producto__boton">
+          Ver modelos
+        </Link>
+      </main>
+    )
+  }
+
+  const nombre = `${dato(auto.marca)} ${dato(auto.modelo)}`
+
+  // Imágenes devueltas por el backend
+  const imagenes = Array.isArray(auto.imagenes) ? auto.imagenes : []
+
+  const fotos = [...imagenes]
+    .sort((a, b) => a.orden - b.orden)
+    .map((imagen) => imagen.url_imagen)
+    .filter(Boolean)
+
+  const fotoActual = fotos[fotoActiva]
+
+  // Textos principales y secundarios devueltos por el backend
+  const textos = Array.isArray(auto.textos)
+    ? [...auto.textos].sort((a, b) => a.orden - b.orden)
+    : []
+
+  const principal = textos.find((t) => t.tipo === 'principal')
+
+  const razones = textos
+    .filter((t) => t.tipo === 'secundario')
+    .map((t) => ({
+      ...t,
+      imagen: t.url_imagen,
+    }))
+
+  const precio = Number(auto.precio)
+  const estadoClase = String(auto.estado ?? '').toLowerCase()
+
+  const etiquetas = [
+    auto.tipo,
+    auto.motorizacion,
+    auto.traccion,
+    auto.transmision,
+  ].filter(Boolean)
+
+  const metricas = [
+    { id: 'velocidad', etiqueta: 'Velocidad máxima', valor: dato(auto.velocidad_max) },
+    { id: 'aceleracion', etiqueta: 'Aceleración 0 a 100 km/h', valor: dato(auto.aceleracion) },
+    { id: 'potencia', etiqueta: 'Potencia', valor: entero(auto.potencia_cv, ' CV') },
+    { id: 'kilometraje', etiqueta: 'Kilometraje', valor: dato(auto.kilometraje) },
+  ]
+
+  const ficha = [
+    { etiqueta: 'Marca', valor: dato(auto.marca) },
+    { etiqueta: 'Modelo', valor: dato(auto.modelo) },
+    { etiqueta: 'Año', valor: dato(auto.anio) },
+    { etiqueta: 'Tipo', valor: dato(auto.tipo) },
+    { etiqueta: 'Motor', valor: dato(auto.motor) },
+    { etiqueta: 'Motorización', valor: dato(auto.motorizacion) },
+    { etiqueta: 'Cilindrada', valor: cilindrada(auto.cilindrada) },
+    { etiqueta: 'Transmisión', valor: dato(auto.transmision) },
+    { etiqueta: 'Tracción', valor: dato(auto.traccion) },
+    { etiqueta: 'Color', valor: dato(auto.color) },
+  ]
+
   return (
     <main className="producto-vista">
-      {/* ===== Zona con degradé: producto, métricas y ficha técnica ===== */}
       <section className="producto">
-        <div className="producto__principal">
-          <div className="producto__galeria">
-            <div className="producto__foto">
-              <img
-                src="/img/pagani-zonda-760.png"
-                alt="Pagani Zonda 760 gris, vista frontal tres cuartos"
-                onError={ocultarSiFalla}
-              />
+
+        {/* Zona clara: galería e información */}
+        <div className="producto__arriba">
+          <div className="pv-contenedor">
+            <Link href="/Modelos" className="producto__volver">
+              ← Volver al listado
+            </Link>
+
+            <div className="producto__principal">
+              <div className="producto__galeria">
+                <div className={`producto__foto${fotoActual ? '' : ' producto__foto--vacia'}`}>
+                  {fotoActual ? (
+                    <img
+                      src={fotoActual}
+                      alt={`${nombre} ${dato(auto.anio)}`}
+                      onError={ocultarSiFalla}
+                    />
+                  ) : (
+                    <span className="producto__foto-vacia">
+                      Sin imagen disponible
+                    </span>
+                  )}
+                </div>
+
+                {fotos.length > 1 && (
+                  <ul className="producto__miniaturas">
+                    {fotos.map((foto, i) => (
+                      <li key={i}>
+                        <button
+                          type="button"
+                          className={`producto__miniatura${i === fotoActiva ? ' producto__miniatura--activa' : ''}`}
+                          aria-label={`Ver foto ${i + 1}`}
+                          aria-pressed={i === fotoActiva}
+                          onClick={() => setFotoActiva(i)}
+                        >
+                          <img src={foto} alt="" onError={ocultarSiFalla} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="producto__info">
+                <h1 className="producto__titulo">
+                  {nombre} <span className="producto__anio">{dato(auto.anio)}</span>
+                </h1>
+
+                {auto.estado && (
+                  <p className={`producto__estado producto__estado--${estadoClase}`}>
+                    {auto.estado}
+                  </p>
+                )}
+
+                {etiquetas.length > 0 && (
+                  <ul className="producto__etiquetas">
+                    {etiquetas.map((e) => (
+                      <li key={e}>{e}</li>
+                    ))}
+                  </ul>
+                )}
+
+                <p className="producto__precio">
+                  <span className="producto__precio-etiqueta">Precio</span>
+                  <span className="producto__precio-moneda">USD</span>
+                  <span className="producto__precio-valor">
+                    {Number.isFinite(precio)
+                      ? precio.toLocaleString('en-US')
+                      : '—'}
+                  </span>
+                </p>
+
+                {principal && (
+                  <>
+                    <h2 className="producto__subtitulo">{principal.titulo}</h2>
+                    {parrafos(principal.descripcion, 'producto__descripcion')}
+                  </>
+                )}
+
+                <Link href="/Consultas" className="producto__boton">
+                  Consultar
+                </Link>
+              </div>
             </div>
-            <ul className="producto__miniaturas">
-              {miniaturas.map((n) => (
-                <li key={n}>
-                  <button type="button" aria-label={`Ver foto ${n}`} />
+          </div>
+        </div>
+
+        {/* Zona oscura: métricas y ficha técnica */}
+        <div className="producto__datos">
+          <div className="pv-contenedor">
+            <ul className="metricas">
+              {metricas.map((m) => (
+                <li key={m.id} className="metricas__item">
+                  <span className="metricas__etiqueta">{m.etiqueta}</span>
+                  <span className="metricas__valor">{m.valor}</span>
                 </li>
               ))}
             </ul>
-          </div>
 
-          <div className="producto__info">
-            <h1 className="producto__titulo">Pagani Zonda 760 &nbsp;-&nbsp; 2017</h1>
-            <p className="producto__estado">Disponible</p>
-            <p className="producto__precio">
-              <span className="producto__precio-etiqueta">Precio:</span>
-              <span className="producto__precio-valor">10,000,000</span>
-              <span className="producto__precio-moneda">USD</span>
-            </p>
-            <h2 className="producto__subtitulo">Exclusividad para verdaderos apasionados</h2>
-            <p className="producto__descripcion">
-              Ideal para coleccionistas y apasionados del automovilismo que valoran la exclusividad,
-              el diseño artesanal y el rendimiento excepcional, y buscan un vehículo que se destaque
-              por su carácter único.
-            </p>
-            <button type="button" className="producto__boton">Consultar</button>
-          </div>
-        </div>
-
-        <ul className="metricas">
-          {metricas.map((m) => (
-            <li key={m.id} className="metricas__item">
-              <span className="metricas__etiqueta">{m.etiqueta}</span>
-              <span className="metricas__valor">{m.valor}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="ficha">
-          <h2 className="ficha__titulo">Ficha Tecnica</h2>
-          <div className="ficha__tabla">
-            {ficha.map((columna, i) => (
-              <ul key={i} className="ficha__columna">
-                {columna.map((dato) => (
-                  <li key={dato}>{dato}</li>
+            <div className="ficha">
+              <h2 className="ficha__titulo">Ficha técnica</h2>
+              <dl className="ficha__lista">
+                {ficha.map((f) => (
+                  <div key={f.etiqueta} className="ficha__dato">
+                    <dt>{f.etiqueta}</dt>
+                    <dd>{f.valor}</dd>
+                  </div>
                 ))}
-              </ul>
-            ))}
+              </dl>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ===== Zona clara: por qué elegirlo ===== */}
-      <section className="razones">
-        <h2 className="razones__titulo">Porque elejír el Pagani Zonda 760 ?</h2>
-        <div className="razones__lista">
-          {razones.map((razon) => (
-            <Razon key={razon.id} {...razon} />
-          ))}
-        </div>
-      </section>
+      {/* Textos secundarios */}
+      {razones.length > 0 && (
+        <section className="razones">
+          <div className="pv-contenedor">
+            <h2 className="razones__titulo">
+              ¿Por qué elegir el {nombre}?
+            </h2>
+
+            <div className="razones__lista">
+              {razones.map((t, i) => (
+                <Razon
+                  key={t.texto_id ?? i}
+                  posicion={i % 2 === 0 ? 'derecha' : 'izquierda'}
+                  titulo={t.titulo}
+                  imagen={t.imagen}
+                  texto={t.descripcion}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </main>
   )
 }

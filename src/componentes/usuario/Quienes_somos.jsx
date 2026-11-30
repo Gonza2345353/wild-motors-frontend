@@ -1,4 +1,5 @@
 import '../../styles/Quienes_somos.css'
+import quienes  from '../../imagenes/complementarias/quienes.png'
 
 const diferenciales = [
   {
@@ -27,12 +28,6 @@ const diferenciales = [
   },
 ]
 
-// Si la imagen todavía no existe, se oculta y queda el recuadro gris limpio
-// (así el navegador no muestra el texto alternativo adentro).
-const ocultarSiFalla = (e) => {
-  e.currentTarget.style.display = 'none'
-}
-
 export default function Quienes_somos() {
   return (
     <main className="nosotros">
@@ -55,9 +50,8 @@ export default function Quienes_somos() {
 
         <div className="nosotros__foto">
           <img
-            src="/img/nosotros/equipo.jpg"
+            src={quienes}
             alt="Asesor de Wild Motors pensativo, con un signo de pregunta a su lado"
-            onError={ocultarSiFalla}
           />
         </div>
       </section>
@@ -73,7 +67,7 @@ export default function Quienes_somos() {
           {diferenciales.map((d) => (
             <article key={d.id} className="diferencia">
               <div className="diferencia__imagen">
-                <img src={d.imagen} alt={d.alt} onError={ocultarSiFalla} />
+                <img src={d.imagen} alt={d.alt} />
               </div>
               <h3 className="diferencia__titulo">{d.titulo}</h3>
               <p className="diferencia__texto">{d.texto}</p>

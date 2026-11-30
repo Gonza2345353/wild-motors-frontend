@@ -9,7 +9,7 @@ const handleLogin = (e) => {
 
     e.preventDefault()
     const formulario = new FormData(e.target)
-    const url = 'http://localhost:3000/api/usuarios/Login'
+    const url = 'http://localhost:3000/api/usuarios/login'
     const datos = {
       correo: formulario.get('correo'),
       contrasena: formulario.get('contrasena'),
@@ -23,7 +23,8 @@ const handleLogin = (e) => {
         localStorage.setItem('token', respuesta.data.token)
         localStorage.setItem('rol', respuesta.data.rol)
         localStorage.setItem('nombre', respuesta.data.nombre)
-
+        localStorage.setItem('correo', respuesta.data.correo)
+        localStorage.setItem('usuario_id', respuesta.usuario_id)
         window.location.reload()
       })
       .catch((error) => {

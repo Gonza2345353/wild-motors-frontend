@@ -13,8 +13,15 @@ const datos = [
 export default function Tendencias() {
   const [vehiculos, setVehiculos] = useState([])
 
+  const config = {
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      'bd-Autorizacion': '48401155'
+    }
+  };
+
   useEffect(() => {
-    axios.get('http://localhost:3000/api/vehiculos')
+    axios.get('http://localhost:3000/api/vehiculos', config)
       .then((respuesta) => {
         setVehiculos(respuesta.data.slice(0, 3))
       })
