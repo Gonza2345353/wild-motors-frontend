@@ -27,7 +27,7 @@ export default function Listadoprod({
 
   const config = {
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('token')}`
+      Authorization: `${localStorage.getItem('token')}`
     }
   }
 

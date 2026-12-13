@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'wouter'
 import '../../styles/Vista_producto.css'
 
+
 // ---------- Formato de los datos ----------
 
 const dato = (valor) =>
@@ -56,7 +57,16 @@ function Razon({ posicion, titulo, imagen, texto }) {
   )
 }
 
-// ---------- Vista ----------
+const imagenesDisponibles = import.meta.glob(
+  '../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }
+)
+
+// ---------- Vista ---------- //
 
 export default function VistaProducto({ auto }) {
   const [fotoActiva, setFotoActiva] = useState(0)
@@ -78,9 +88,19 @@ export default function VistaProducto({ auto }) {
   // Imágenes devueltas por el backend
   const imagenes = Array.isArray(auto.imagenes) ? auto.imagenes : []
 
+  const urlImagen = (ruta) => {
+    if (!ruta) return null
+
+    const clave = `../../imagenes/vehiculos/${ruta}`
+
+    return imagenesDisponibles[clave] || null
+  }
+
+
+
   const fotos = [...imagenes]
     .sort((a, b) => a.orden - b.orden)
-    .map((imagen) => imagen.url_imagen)
+    .map((imagen) => urlImagen(imagen.url_imagen))
     .filter(Boolean)
 
   const fotoActual = fotos[fotoActiva]
@@ -96,7 +116,7 @@ export default function VistaProducto({ auto }) {
     .filter((t) => t.tipo === 'secundario')
     .map((t) => ({
       ...t,
-      imagen: t.url_imagen,
+      imagen: urlImagen(t.url_imagen),
     }))
 
   const precio = Number(auto.precio)
@@ -133,7 +153,6 @@ export default function VistaProducto({ auto }) {
     <main className="producto-vista">
       <section className="producto">
 
-        {/* Zona clara: galería e información */}
         <div className="producto__arriba">
           <div className="pv-contenedor">
             <Link href="/Modelos" className="producto__volver">

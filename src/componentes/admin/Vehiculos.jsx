@@ -1,15 +1,45 @@
-
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { FiPlus, FiSearch, FiX } from 'react-icons/fi'
 import Listadoprod from '../UsuariosAdmin/Listadopord'
-import useVehiculo from '../Hooks/useVehiculos'
+import useVehiculo, { VISTAS } from '../Hooks/useVehiculos'
 import '../../styles/Vehiculos.css'
+
+const ANIO_MAX = new Date().getFullYear() + 1;
+const urlImagen = (ruta) => `http://localhost:3000/imagenes/vehiculos/${ruta}`
+
+function VistaPrevia({ archivo, actual }) {
+    const [nueva, setNueva] = useState(null)
+
+    useEffect(() => {
+        if (!archivo) { setNueva(null); return }
+        const url = URL.createObjectURL(archivo)
+        setNueva(url)
+        return () => URL.revokeObjectURL(url)
+    }, [archivo])
+
+    const src = nueva || (actual ? urlImagen(actual) : null)
+
+    return src ? <img className="formulario__preview" src={src} alt="" /> : null
+}
+
+function Selector({ etiqueta, campo, valor, opciones = [], onCambio }) {
+    return (
+        <label>{etiqueta}
+            <select value={valor ?? ''} onChange={(e) => onCambio(campo, e.target.value)} required>
+                <option value="">Seleccionar</option>
+                {opciones.map((nombre) => (
+                    <option key={nombre} value={nombre}>{nombre}</option>
+                ))}
+            </select>
+        </label>
+    )
+}
 
 export default function Vehiculos() {
     const [busqueda, setBusqueda] = useState('')
 
     const {
-        formAbierto, recarga, datos, imagenes,
+        formAbierto, recarga, datos, imagenes, actuales, catalogos, enviando,
         abrirNuevo, abrirEdicion, cambiarValor, cambiarImagen,
         cambiarTexto, agregarTexto, eliminarTexto, guardar, cerrarFormulario,
     } = useVehiculo()
@@ -17,7 +47,6 @@ export default function Vehiculos() {
     return (
         <section className="vehiculos-admin">
 
-            {/* CABECERA */}
             <div className="vehiculos-admin__cabecera">
                 <h1 className="vehiculos-admin__titulo">Vehículos</h1>
                 <button type="button" className="vehiculos-admin__agregar" onClick={abrirNuevo}>
@@ -25,8 +54,6 @@ export default function Vehiculos() {
                 </button>
             </div>
 
-            
-            {/* BUSCADOR */}
             <div className="vehiculos-admin__barra">
                 <label className="vehiculos-admin__buscador">
                     <span className="vehiculos-admin__oculto">Buscar vehículo</span>
@@ -34,174 +61,134 @@ export default function Vehiculos() {
                     <input type="search" placeholder="Buscar..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
                 </label>
             </div>
-            {/* FORMULARIO */}
+
             {formAbierto && (
                 <div className="vehiculos-admin__formulario">
                     <h2>{formAbierto === 'nuevo' ? 'Agregar vehículo' : 'Editar vehículo'}</h2>
 
                     <form onSubmit={guardar}>
 
-                        {/* 01 - INFORMACIÓN GENERAL */}
                         <section className="formulario__seccion">
                             <h3>01 - Información general</h3>
                             <div className="formulario__grid">
 
-                                <label>Marca
-                                    <input type="text" value={datos.marca ?? ''} onChange={(e) => cambiarValor('marca', e.target.value)} required />
-                                </label>
+                                <Selector etiqueta="Marca" campo="marca" valor={datos.marca}
+                                    opciones={catalogos.marca} onCambio={cambiarValor} />
 
                                 <label>Modelo
-                                    <input type="text" value={datos.modelo ?? ''} onChange={(e) => cambiarValor('modelo', e.target.value)} required />
+                                    <input type="text" maxLength={50} value={datos.modelo ?? ''}
+                                        onChange={(e) => cambiarValor('modelo', e.target.value)} required />
                                 </label>
 
                                 <label>Año
-                                    <input type="number" value={datos.anio ?? ''} onChange={(e) => cambiarValor('anio', e.target.value)} />
+                                    <input type="number" min="1900" max={ANIO_MAX} step="1" value={datos.anio ?? ''}
+                                        onChange={(e) => cambiarValor('anio', e.target.value)} required />
                                 </label>
 
                                 <label>Precio
-                                    <input type="number" value={datos.precio ?? ''} onChange={(e) => cambiarValor('precio', e.target.value)} />
+                                    <input type="number" min="1" max="999999999" step="1" value={datos.precio ?? ''}
+                                        onChange={(e) => cambiarValor('precio', e.target.value)} required />
                                 </label>
 
-                                <label>Tipo de vehículo
-                                    <select value={datos.tipo ?? ''} onChange={(e) => cambiarValor('tipo', e.target.value)}>
-                                        <option value="">Seleccionar</option>
-                                        <option value="superdeportivo">SuperDeportivo</option>
-                                        <option value="deportivo">Deportivo</option>
-                                        <option value="suv">SUV</option>
-                                        <option value="sedan">Sedan</option>
-                                        <option value="coupe">Coupe</option>
-                                    </select>
-                                </label>
+                                <Selector etiqueta="Tipo de vehículo" campo="tipo" valor={datos.tipo}
+                                    opciones={catalogos.tipo} onCambio={cambiarValor} />
 
-                                <label>Color
-                                    <input type="text" value={datos.color ?? ''} onChange={(e) => cambiarValor('color', e.target.value)} />
-                                </label>
+                                <Selector etiqueta="Color" campo="color" valor={datos.color}
+                                    opciones={catalogos.color} onCambio={cambiarValor} />
 
                             </div>
                         </section>
 
-                        {/* 02 - CARACTERÍSTICAS TÉCNICAS */}
                         <section className="formulario__seccion">
                             <h3>02 - Características técnicas</h3>
                             <div className="formulario__grid">
 
-                                <label>Motorización
-                                    <input type="text" value={datos.motorizacion ?? ''} onChange={(e) => cambiarValor('motorizacion', e.target.value)} />
-                                </label>
+                                <Selector etiqueta="Motorización" campo="motorizacion" valor={datos.motorizacion}
+                                    opciones={catalogos.motorizacion} onCambio={cambiarValor} />
 
                                 <label>Motor
-                                    <input type="text" value={datos.motor ?? ''} onChange={(e) => cambiarValor('motor', e.target.value)} />
+                                    <input type="text" maxLength={60} value={datos.motor ?? ''}
+                                        onChange={(e) => cambiarValor('motor', e.target.value)} />
                                 </label>
 
                                 <label>Potencia (CV)
-                                    <input type="number" value={datos.potencia_cv ?? ''} onChange={(e) => cambiarValor('potencia_cv', e.target.value)} />
+                                    <input type="number" min="1" max="3000" step="1" value={datos.potencia_cv ?? ''}
+                                        onChange={(e) => cambiarValor('potencia_cv', e.target.value)} />
                                 </label>
 
-                                <label>Cilindrada
-                                    <input type="text" value={datos.cilindrada ?? ''} onChange={(e) => cambiarValor('cilindrada', e.target.value)} />
+                                <label>Cilindrada (cc)
+                                    <input type="number" min="50" max="10000" step="1" value={datos.cilindrada ?? ''}
+                                        onChange={(e) => cambiarValor('cilindrada', e.target.value)} />
                                 </label>
 
                                 <label>Kilometraje
-                                    <input type="number" value={datos.kilometraje ?? ''} onChange={(e) => cambiarValor('kilometraje', e.target.value)} />
+                                    <input type="number" min="0" max="1000000" step="1" value={datos.kilometraje ?? ''}
+                                        onChange={(e) => cambiarValor('kilometraje', e.target.value)} required />
                                 </label>
 
-                                <label>Transmisión
-                                    <select value={datos.transmision ?? ''} onChange={(e) => cambiarValor('transmision', e.target.value)}>
-                                        <option value="">Seleccionar</option>
-                                        <option value="Manual">Manual</option>
-                                        <option value="Automática">Automática</option>
-                                    </select>
+                                <Selector etiqueta="Transmisión" campo="transmision" valor={datos.transmision}
+                                    opciones={catalogos.transmision} onCambio={cambiarValor} />
+
+                                <Selector etiqueta="Tracción" campo="traccion" valor={datos.traccion}
+                                    opciones={catalogos.traccion} onCambio={cambiarValor} />
+
+                                <label>Aceleración 0-100 km/h (s)
+                                    <input type="number" min="1" max="30" step="0.1" value={datos.aceleracion ?? ''}
+                                        onChange={(e) => cambiarValor('aceleracion', e.target.value)} />
                                 </label>
 
-                                <label>Tracción
-                                    <select value={datos.traccion ?? ''} onChange={(e) => cambiarValor('traccion', e.target.value)}>
-                                        <option value="">Seleccionar</option>
-                                        <option value="Trasera">Trasera</option>
-                                        <option value="Delantera">Delantera</option>
-                                        <option value="Integral">Integral</option>
-                                    </select>
-                                </label>
-
-                                <label>Aceleración
-                                    <input type="text" value={datos.aceleracion ?? ''} onChange={(e) => cambiarValor('aceleracion', e.target.value)} />
-                                </label>
-
-                                <label>Velocidad máxima
-                                    <input type="text" value={datos.velocidad_max ?? ''} onChange={(e) => cambiarValor('velocidad_max', e.target.value)} />
+                                <label>Velocidad máxima (km/h)
+                                    <input type="number" min="50" max="500" step="1" value={datos.velocidad_max ?? ''}
+                                        onChange={(e) => cambiarValor('velocidad_max', e.target.value)} />
                                 </label>
 
                             </div>
                         </section>
 
-                        {/* 03 - IMÁGENES */}
                         <section className="formulario__seccion">
                             <h3>03 - Imágenes</h3>
                             <div className="formulario__imagenes">
-
-                                <label className="formulario__imagen">
-                                    <span>Frontal 3/4</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_frontal_3_4', e.target.files)} />
-                                    <small>{imagenes.imagen_frontal_3_4?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
-                                <label className="formulario__imagen">
-                                    <span>Trasera 3/4</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_trasera_3_4', e.target.files)} />
-                                    <small>{imagenes.imagen_trasera_3_4?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
-                                <label className="formulario__imagen">
-                                    <span>Lateral</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_lateral', e.target.files)} />
-                                    <small>{imagenes.imagen_lateral?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
-                                <label className="formulario__imagen">
-                                    <span>Frontal</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_frontal', e.target.files)} />
-                                    <small>{imagenes.imagen_frontal?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
-                                <label className="formulario__imagen">
-                                    <span>Trasera</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_trasera', e.target.files)} />
-                                    <small>{imagenes.imagen_trasera?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
-                                <label className="formulario__imagen">
-                                    <span>Interior</span>
-                                    <input type="file" accept="image/*" onChange={(e) => cambiarImagen('imagen_interior', e.target.files)} />
-                                    <small>{imagenes.imagen_interior?.name || 'Seleccionar imagen'}</small>
-                                </label>
-
+                                {VISTAS.map(({ campo, titulo }) => (
+                                    <label className="formulario__imagen" key={campo}>
+                                        <span>{titulo}</span>
+                                        <VistaPrevia archivo={imagenes[campo]} actual={actuales[campo]} />
+                                        <input type="file" accept=".png,.jpg,.jpeg,.webp"
+                                            onChange={(e) => cambiarImagen(campo, e.target.files)} />
+                                        <small>
+                                            {imagenes[campo]?.name || (actuales[campo] ? 'Cambiar imagen' : 'Seleccionar imagen')}
+                                        </small>
+                                    </label>
+                                ))}
                             </div>
                         </section>
 
-                        {/* 04 - TEXTO PRINCIPAL */}
                         <section className="formulario__seccion">
                             <h3>04 - Texto principal</h3>
 
                             <label>Título principal
-                                <input type="text" value={datos.titulo_principal ?? ''} onChange={(e) => cambiarValor('titulo_principal', e.target.value)} />
+                                <input type="text" maxLength={100} value={datos.titulo_principal ?? ''}
+                                    onChange={(e) => cambiarValor('titulo_principal', e.target.value)} />
                             </label>
 
                             <label>Descripción
-                                <textarea rows="4" value={datos.texto_principal ?? ''} onChange={(e) => cambiarValor('texto_principal', e.target.value)} />
+                                <textarea rows="4" maxLength={1000} value={datos.texto_principal ?? ''}
+                                    onChange={(e) => cambiarValor('texto_principal', e.target.value)} />
                             </label>
                         </section>
 
-                        {/* 05 - TEXTOS SECUNDARIOS */}
                         <section className="formulario__seccion">
                             <h3>05 - Textos secundarios</h3>
 
                             {datos.textos_secundarios.map((texto, index) => (
                                 <div className="formulario__texto-secundario" key={index}>
                                     <label>Título {index + 1}
-                                        <input type="text" value={texto.titulo} onChange={(e) => cambiarTexto(index, 'titulo', e.target.value)} />
+                                        <input type="text" maxLength={100} value={texto.titulo ?? ''}
+                                            onChange={(e) => cambiarTexto(index, 'titulo', e.target.value)} />
                                     </label>
 
                                     <label>Descripción
-                                        <textarea rows="3" value={texto.texto} onChange={(e) => cambiarTexto(index, 'texto', e.target.value)} />
+                                        <textarea rows="3" maxLength={600} value={texto.texto ?? ''}
+                                            onChange={(e) => cambiarTexto(index, 'texto', e.target.value)} />
                                     </label>
 
                                     {datos.textos_secundarios.length > 1 && (
@@ -219,7 +206,6 @@ export default function Vehiculos() {
                             )}
                         </section>
 
-                        {/* 06 - IMÁGENES COMPLEMENTARIAS */}
                         <section className="formulario__seccion">
                             <h3>06 - Imágenes complementarias</h3>
                             <div className="formulario__imagenes">
@@ -230,8 +216,12 @@ export default function Vehiculos() {
                                     return (
                                         <label className="formulario__imagen" key={index}>
                                             <span>Texto secundario {index + 1}</span>
-                                            <input type="file" accept="image/*" onChange={(e) => cambiarImagen(nombre, e.target.files)} />
-                                            <small>{imagenes[nombre]?.name || 'Seleccionar imagen'}</small>
+                                            <VistaPrevia archivo={imagenes[nombre]} actual={texto.url_imagen} />
+                                            <input type="file" accept=".png,.jpg,.jpeg,.webp"
+                                                onChange={(e) => cambiarImagen(nombre, e.target.files)} />
+                                            <small>
+                                                {imagenes[nombre]?.name || (texto.url_imagen ? 'Cambiar imagen' : 'Seleccionar imagen')}
+                                            </small>
                                         </label>
                                     )
                                 })}
@@ -239,23 +229,17 @@ export default function Vehiculos() {
                             </div>
                         </section>
 
-                        {/* 07 - ESTADO */}
                         <section className="formulario__seccion">
                             <h3>07 - Estado</h3>
-                            <label>Estado
-                                <select value={datos.estado ?? ''} onChange={(e) => cambiarValor('estado', e.target.value)}>
-                                    <option value="">Seleccionar</option>
-                                    <option value="Disponible">Disponible</option>
-                                    <option value="Reservado">Reservado</option>
-                                    <option value="Vendido">Vendido</option>
-                                </select>
-                            </label>
+                            <Selector etiqueta="Estado" campo="estado" valor={datos.estado}
+                                opciones={catalogos.estado} onCambio={cambiarValor} />
                         </section>
 
-                        {/* ACCIONES */}
                         <div className="formulario__acciones">
-                            <button type="submit">
-                                {formAbierto === 'nuevo' ? 'Guardar vehículo' : 'Guardar cambios'}
+                            <button type="submit" disabled={enviando}>
+                                {enviando
+                                    ? 'Guardando...'
+                                    : formAbierto === 'nuevo' ? 'Guardar vehículo' : 'Guardar cambios'}
                             </button>
                             <button type="button" onClick={cerrarFormulario}>Cancelar</button>
                         </div>
@@ -264,7 +248,6 @@ export default function Vehiculos() {
                 </div>
             )}
 
-            {/* LISTADO */}
             <ul className="vehiculos-admin__lista">
                 <li className="vehiculos-admin__item">
                     <Listadoprod key={recarga} admin busqueda={busqueda} onEditar={abrirEdicion} />

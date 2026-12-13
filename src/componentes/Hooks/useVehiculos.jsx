@@ -1,8 +1,19 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import axios from 'axios'
+
+const API = 'http://localhost:3000/api/vehiculos'
 const MAX_TEXTOS = 3
 const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'webp']
 const MAX_MB = 5
+
+export const VISTAS = [
+    { campo: 'imagen_frontal_3_4', vista: 'frontal_34', titulo: 'Frontal 3/4' },
+    { campo: 'imagen_trasera_3_4', vista: 'trasera_34', titulo: 'Trasera 3/4' },
+    { campo: 'imagen_lateral', vista: 'lateral', titulo: 'Lateral' },
+    { campo: 'imagen_frontal', vista: 'frontal', titulo: 'Frontal' },
+    { campo: 'imagen_trasera', vista: 'trasera', titulo: 'Trasera' },
+    { campo: 'imagen_interior', vista: 'interior', titulo: 'Interior' },
+]
 
 const CAMPOS = [
     'marca', 'modelo', 'anio', 'precio', 'tipo', 'color',
@@ -32,13 +43,15 @@ export default function useVehiculo() {
     const [recarga, setRecarga] = useState(0)
     const [datos, setDatos] = useState(iniciales())
     const [imagenes, setImagenes] = useState({})
+    const [actuales, setActuales] = useState({})
+    const [catalogos, setCatalogos] = useState({})
     const [enviando, setEnviando] = useState(false)
 
-    const config = {
-        headers: {
-            Authorization: `${localStorage.getItem('token')}`
-        }
-    }
+    useEffect(() => {
+        axios.get(`${API}/catalogos`)
+            .then((res) => setCatalogos(res.data))
+            .catch((error) => console.error('No se pudieron cargar los catálogos:', error))
+    }, [])
 
     const cambiarValor = (campo, valor) => {
         setDatos((datosAnteriores) => ({
@@ -50,19 +63,24 @@ export default function useVehiculo() {
     const abrirNuevo = () => {
         setDatos(iniciales())
         setImagenes({})
+        setActuales({})
         setFormAbierto('nuevo')
     }
 
-    // Abrir formulario para editar: los textos vienen en la lista "textos" que devuelve el backend
     const abrirEdicion = (auto) => {
         const textos = auto.textos || []
 
         const principal = textos.find((t) => t.tipo === 'principal')
 
-        // Cada secundario guarda también la foto que ya tenía (url_imagen)
         const secundarios = textos
             .filter((t) => t.tipo === 'secundario')
             .map((t) => ({ titulo: t.titulo, texto: t.descripcion, url_imagen: t.url_imagen }))
+
+        const mapa = {}
+        VISTAS.forEach(({ campo, vista }) => {
+            const img = (auto.imagenes || []).find((i) => i.tipo_vista === vista)
+            if (img) mapa[campo] = img.url_imagen
+        })
 
         setDatos({
             ...iniciales(),
@@ -72,10 +90,10 @@ export default function useVehiculo() {
             textos_secundarios: secundarios.length > 0 ? secundarios : [{ titulo: '', texto: '' }],
         })
         setImagenes({})
+        setActuales(mapa)
         setFormAbierto(auto)
     }
 
-    // Guardar la imagen elegida (solo png, jpg, jpeg o webp, de hasta 5 MB)
     const cambiarImagen = (campo, archivos) => {
         const archivo = archivos[0]
 
@@ -146,6 +164,7 @@ export default function useVehiculo() {
         setFormAbierto(null)
         setDatos(iniciales())
         setImagenes({})
+        setActuales({})
     }
 
     const guardar = async (e) => {
@@ -165,20 +184,24 @@ export default function useVehiculo() {
             formData.append(campo, valor)
         })
 
-        // Los textos secundarios viajan como JSON (con la url de la foto que ya tenían)
         formData.append('textos_secundarios', JSON.stringify(datos.textos_secundarios))
 
         Object.entries(imagenes).forEach(([campo, archivo]) => {
             formData.append(campo, archivo)
         })
 
+        // El token se lee en el momento de guardar, así siempre es el actual
+        const config = {
+            headers: { Authorization: `${localStorage.getItem('token')}` },
+        }
+
         setEnviando(true)
 
         try {
             if (esNuevo) {
-                await axios.post(`http://localhost:3000/api/vehiculos`, formData, config)
+                await axios.post(API, formData, config)
             } else {
-                await axios.put(`http://localhost:3000/api/vehiculos/${id}`, formData, config)
+                await axios.put(`${API}/${id}`, formData, config)
             }
 
             alert(esNuevo ? 'Vehículo agregado correctamente' : 'Cambios guardados correctamente')
@@ -187,7 +210,8 @@ export default function useVehiculo() {
 
         } catch (error) {
             console.error('Error al guardar:', error)
-            alert('No se pudo guardar el vehículo')
+            const mensaje = typeof error.response?.data === 'string' ? error.response.data : null
+            alert(mensaje || 'No se pudo guardar el vehículo')
 
         } finally {
             setEnviando(false)
@@ -195,7 +219,7 @@ export default function useVehiculo() {
     }
 
     return {
-        formAbierto, recarga, datos, imagenes, enviando,
+        formAbierto, recarga, datos, imagenes, actuales, catalogos, enviando,
         cambiarValor, abrirNuevo, abrirEdicion, cambiarImagen,
         cambiarTexto, agregarTexto, eliminarTexto, guardar, cerrarFormulario,
     }
