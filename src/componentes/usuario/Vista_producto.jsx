@@ -3,14 +3,23 @@ import { Link, useParams } from 'wouter'
 import axios from 'axios'
 import '../../styles/Vista_producto.css'
 
-// Vite importa todas las fotos de la carpeta
-const FOTOS = import.meta.glob('../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}', {
-  eager: true,
-  import: 'default',
-})
+const FOTOS = import.meta.glob(
+  '../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}',
+  {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }
+)
 
-// De "vehiculo_5/foto.jpg" devuelve la imagen lista para usar en <img>
-const urlImagen = (ruta) => FOTOS[`../../imagenes/vehiculos/${ruta}`]
+const urlImagen = (ruta) => {
+  if (!ruta) return null
+
+  const clave = `../../imagenes/vehiculos/${ruta}`
+
+  return FOTOS[clave] || null
+}
+
 
 export default function VistaProducto() {
   // 1. El id del auto viene en la dirección: /usuario/Vista_producto/5
