@@ -1,4 +1,5 @@
 import '../../styles/Footer.css'
+import { Link } from 'wouter'
 import { FaFacebook, FaInstagram, FaGithub } from 'react-icons/fa'
 
 export default function Footer() {
@@ -10,10 +11,11 @@ export default function Footer() {
           <h3 className="footer__titulo">Wild Motors</h3>
 
           <ul>
-            <li><a href="#">Quienes somos y que hacemos</a></li>
-            <li><a href="#">Propuesta</a></li>
-            <li><a href="#">Atención por correo</a></li>
-            <li><a href="#">Ver catálogo</a></li>
+            {/* Los enlaces con # llevan a una sección del Home (usan <a>, no <Link>) */}
+            <li><a href="/Quienes_somos">Quienes somos y que hacemos</a></li>
+            <li><a href="/financiacion">Propuesta</a></li>
+            <li><Link href="/Consultas">Atención por correo</Link></li>
+            <li><Link href="/Modelos">Ver catálogo</Link></li>
           </ul>
         </nav>
 
@@ -21,10 +23,10 @@ export default function Footer() {
           <h3 className="footer__titulo">Categorías</h3>
 
           <ul>
-            <li><a href="#">Eléctricos</a></li>
-            <li><a href="#">SUV de alta gama</a></li>
-            <li><a href="#">Naftenos</a></li>
-            <li><a href="#">Modelos destacados</a></li>
+            <li><Link href="/Modelos">Eléctricos</Link></li>
+            <li><Link href="/Modelos">SUV de alta gama</Link></li>
+            <li><Link href="/Modelos">Naftenos</Link></li>
+            <li><Link href="/Tendencias">Modelos destacados</Link></li>
           </ul>
         </nav>
 
@@ -32,10 +34,11 @@ export default function Footer() {
           <h3 className="footer__titulo">Políticas y ayuda</h3>
 
           <ul>
+            {/* Estas páginas todavía no existen: quedan con # hasta crearlas */}
             <li><a href="#">Políticas de privacidad</a></li>
             <li><a href="#">Términos y condiciones</a></li>
             <li><a href="#">Preguntas frecuentes</a></li>
-            <li><a href="#">Consulta por ayuda</a></li>
+            <li><Link href="/Consultas">Consulta por ayuda</Link></li>
           </ul>
         </nav>
 
