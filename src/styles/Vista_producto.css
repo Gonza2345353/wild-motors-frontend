@@ -75,11 +75,12 @@
   align-items: start;
 }
 
-/* ----- Galería ----- */
+//* ----- Galería ----- */
 .producto__foto {
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 16 / 10;
+  min-height: 600px;
   overflow: hidden;
   border: 1px solid var(--pv-borde);
   border-radius: var(--pv-radio);
@@ -110,7 +111,7 @@
 
 .producto__miniatura {
   display: block;
-  width: clamp(72px, 9vw, 108px);
+  width: clamp(100px, 11vw, 135px);
   aspect-ratio: 3 / 2;
   padding: 0;
   overflow: hidden;

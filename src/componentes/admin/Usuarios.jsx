@@ -17,9 +17,7 @@ export default function Usuarios() {
                         Authorization: localStorage.getItem('token')
                     }
                 }
-
                 const respuesta = await axios.get('http://localhost:3000/api/usuarios', config)
-
                 setUsuarios(respuesta.data.usuarios)
 
             } catch (error) {
@@ -27,7 +25,36 @@ export default function Usuarios() {
             }
         }
         obtenerUsuarios()
-    },[])
+    }, [])
+
+    // Restringe o devuelve el acceso, según cómo esté el usuario
+    const cambiarAcceso = async (usuario) => {
+        const nuevoAcceso = Number(usuario.acceso) === 0 ? 1 : 0
+
+        try {
+            const config = {
+                headers: {
+                    Authorization: localStorage.getItem('token')
+                }
+            }
+
+            await axios.put(
+                `http://localhost:3000/api/usuarios/acceso/${usuario.usuario_id}`,
+                { acceso: nuevoAcceso },
+                config
+            )
+            // Actualiza en pantalla solo a ese usuario
+            setUsuarios((anteriores) =>
+                anteriores.map((u) =>
+                    u.usuario_id === usuario.usuario_id ? { ...u, acceso: nuevoAcceso } : u
+                )
+            )
+
+        } catch (error) {
+            console.error('Error al cambiar el acceso:', error)
+            alert('No se pudo cambiar el acceso')
+        }
+    }
 
     // Filtrar usuarios por nombre o correo
     const usuariosVisibles = usuarios.filter((usuario) =>
@@ -44,7 +71,7 @@ export default function Usuarios() {
             <div className="usuarios-panel__barra">
                 <label className="usuarios-panel__buscador">
                     <FiSearch size={18} />
-                    <input type="search" placeholder="Buscar..." aria-label="Buscar usuario" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}/>
+                    <input type="search" placeholder="Buscar..." aria-label="Buscar usuario" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
                 </label>
                 <p className="usuarios-panel__total">
                     Usuarios: <strong>{usuarios.length}</strong>
@@ -68,7 +95,7 @@ export default function Usuarios() {
                             </p>
                         </div>
 
-                        <button type="button" className={Number(usuario.acceso) === 0 ? 'usuario-tarjeta__boton usuario-tarjeta__boton--devolver' : 'usuario-tarjeta__boton'}>
+                        <button type="button" onClick={() => cambiarAcceso(usuario)} className={Number(usuario.acceso) === 0 ? 'usuario-tarjeta__boton usuario-tarjeta__boton--devolver' : 'usuario-tarjeta__boton'}>
                             {Number(usuario.acceso) === 0 ? 'Devolver Acceso' : 'Restringir acceso'}
                         </button>
 

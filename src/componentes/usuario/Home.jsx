@@ -5,6 +5,7 @@ import elecvs from '../../imagenes/complementarias/combustiblevselectricos.png'
 import '../../styles/Home.css'
 import { useState, useEffect } from 'react'
 import axios from 'axios'
+import { Link } from 'wouter'
 
 
 function IconoFlechaDerecha({ tamano = 26 }) {
@@ -47,7 +48,9 @@ export default function Home() {
         <div className="hero__contenido">
           <h1 className="hero__titulo">Lamborghini&nbsp; Temerario</h1>
           <p className="hero__specs">V12 &nbsp;-&nbsp; 760CV &nbsp;-&nbsp; TRACCION TRASERA</p>
-          <button type="button" className="boton boton--blanco">Saber más</button>
+          <Link href={`/usuario/Vista_producto/${15}`} className="boton boton--blanco">
+            Descubrir más
+          </Link>
         </div>
       </section>
 

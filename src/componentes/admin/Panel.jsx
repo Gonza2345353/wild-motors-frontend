@@ -34,11 +34,6 @@ export default function Panel() {
     const nombre = form.nombre.value.trim()
     const descripcion = form.descripcion.value.trim()
 
-    if (nombre === '' || descripcion === '') {
-      alert('Completá el nombre y la descripción')
-      return
-    }
-
     const repetida = marcas.some((m) =>
       m.nombre.toLowerCase() === nombre.toLowerCase() &&
       m.marca_id !== marcaEditando?.marca_id
@@ -168,7 +163,7 @@ export default function Panel() {
                 <button
                   type="button"
                   className="marcas__boton marcas__boton--secundario"
-                  onClick={() => setMarcaEditando(marca.marca_id)}
+                  onClick={() => setMarcaEditando(marca)}
                 >
                   Editar
                 </button>
@@ -176,7 +171,7 @@ export default function Panel() {
                 <button
                   type="button"
                   className="marcas__boton marcas__boton--peligro"
-                  onClick={() => eliminarMarca(marca.marca_id)}
+                  onClick={() => eliminarMarca(marca)}
                   disabled={marca.cantidad_vehiculos > 0}
                   title={marca.cantidad_vehiculos > 0 ? 'Tiene vehículos, no se puede eliminar' : ''}
                 >

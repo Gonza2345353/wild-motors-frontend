@@ -1,292 +1,214 @@
-
-import { useState } from 'react'
-import { Link } from 'wouter'
+import { useState, useEffect } from 'react'
+import { Link, useParams } from 'wouter'
+import axios from 'axios'
 import '../../styles/Vista_producto.css'
 
+// Vite importa todas las fotos de la carpeta
+const FOTOS = import.meta.glob('../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}', {
+  eager: true,
+  import: 'default',
+})
 
-// ---------- Formato de los datos ----------
+// De "vehiculo_5/foto.jpg" devuelve la imagen lista para usar en <img>
+const urlImagen = (ruta) => FOTOS[`../../imagenes/vehiculos/${ruta}`]
 
-const dato = (valor) =>
-  valor === null || valor === undefined || valor === '' ? '—' : String(valor)
+export default function VistaProducto() {
+  // 1. El id del auto viene en la dirección: /usuario/Vista_producto/5
+  const { id } = useParams()
 
-const entero = (valor, sufijo = '') => {
-  const n = Number(valor)
-  return Number.isFinite(n) && valor !== null && valor !== ''
-    ? `${n.toLocaleString('en-US')}${sufijo}`
-    : '—'
-}
-
-const cilindrada = (valor) => {
-  const n = Number(valor)
-  if (!Number.isFinite(n) || n <= 0) return '—'
-  return n < 100 ? `${n} L` : `${n.toLocaleString('en-US')} cc`
-}
-
-const ocultarSiFalla = (e) => {
-  e.currentTarget.style.display = 'none'
-}
-
-const parrafos = (texto, clase) =>
-  String(texto ?? '')
-    .split(/\n+/)
-    .filter(Boolean)
-    .map((parrafo, i) => (
-      <p key={i} className={clase}>
-        {parrafo}
-      </p>
-    ))
-
-// ---------- Subcomponente ----------
-
-function Razon({ posicion, titulo, imagen, texto }) {
-  return (
-    <article className={`razon razon--${posicion}`}>
-      <div className="razon__cuerpo">
-        <h3 className="razon__titulo">{titulo}</h3>
-        {parrafos(texto, 'razon__texto')}
-      </div>
-
-      <div className={`razon__imagen${imagen ? '' : ' razon__imagen--vacia'}`}>
-        {imagen ? (
-          <img src={imagen} alt="" onError={ocultarSiFalla} />
-        ) : (
-          <span>Imagen</span>
-        )}
-      </div>
-    </article>
-  )
-}
-
-const imagenesDisponibles = import.meta.glob(
-  '../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}',
-  {
-    eager: true,
-    query: '?url',
-    import: 'default',
-  }
-)
-
-// ---------- Vista ---------- //
-
-export default function VistaProducto({ auto }) {
+  // 2. Lo que la pantalla necesita recordar
+  const [auto, setAuto] = useState(null)
   const [fotoActiva, setFotoActiva] = useState(0)
 
+  // 3. Cada vez que cambia el id, se busca ese auto
+  useEffect(() => {
+    setAuto(null)
+    setFotoActiva(0)
+
+    axios.get('http://localhost:3000/api/vehiculos')
+      .then((res) => setAuto(res.data.find((v) => String(v.vehiculo_id) === id)))
+      .catch((error) => console.error(error))
+  }, [id])
+
+  // 4. Mientras no llega el auto, no hay nada para mostrar
   if (!auto) {
     return (
       <main className="producto-vista producto-vacio">
-        <h1>No hay un vehículo seleccionado</h1>
-        <p>Elegí un auto desde el listado para ver su detalle.</p>
-        <Link href="/Modelos" className="producto__boton">
-          Ver modelos
-        </Link>
+        <p>Cargando vehículo...</p>
+        <Link href="/Modelos" className="producto__boton">Ver modelos</Link>
       </main>
     )
   }
 
-  const nombre = `${dato(auto.marca)} ${dato(auto.modelo)}`
+  // 5. Preparamos lo que vamos a mostrar
+  const nombre = `${auto.marca} ${auto.modelo}`
+  const fotos = auto.imagenes.map((imagen) => urlImagen(imagen.url_imagen))
+  const principal = auto.textos.find((texto) => texto.tipo === 'principal')
+  const secundarios = auto.textos.filter((texto) => texto.tipo === 'secundario')
 
-  // Imágenes devueltas por el backend
-  const imagenes = Array.isArray(auto.imagenes) ? auto.imagenes : []
-
-  const urlImagen = (ruta) => {
-    if (!ruta) return null
-
-    const clave = `../../imagenes/vehiculos/${ruta}`
-
-    return imagenesDisponibles[clave] || null
-  }
-
-
-
-  const fotos = [...imagenes]
-    .sort((a, b) => a.orden - b.orden)
-    .map((imagen) => urlImagen(imagen.url_imagen))
-    .filter(Boolean)
-
-  const fotoActual = fotos[fotoActiva]
-
-  // Textos principales y secundarios devueltos por el backend
-  const textos = Array.isArray(auto.textos)
-    ? [...auto.textos].sort((a, b) => a.orden - b.orden)
-    : []
-
-  const principal = textos.find((t) => t.tipo === 'principal')
-
-  const razones = textos
-    .filter((t) => t.tipo === 'secundario')
-    .map((t) => ({
-      ...t,
-      imagen: urlImagen(t.url_imagen),
-    }))
-
-  const precio = Number(auto.precio)
-  const estadoClase = String(auto.estado ?? '').toLowerCase()
-
-  const etiquetas = [
-    auto.tipo,
-    auto.motorizacion,
-    auto.traccion,
-    auto.transmision,
-  ].filter(Boolean)
-
-  const metricas = [
-    { id: 'velocidad', etiqueta: 'Velocidad máxima', valor: dato(auto.velocidad_max) },
-    { id: 'aceleracion', etiqueta: 'Aceleración 0 a 100 km/h', valor: dato(auto.aceleracion) },
-    { id: 'potencia', etiqueta: 'Potencia', valor: entero(auto.potencia_cv, ' CV') },
-    { id: 'kilometraje', etiqueta: 'Kilometraje', valor: dato(auto.kilometraje) },
-  ]
-
-  const ficha = [
-    { etiqueta: 'Marca', valor: dato(auto.marca) },
-    { etiqueta: 'Modelo', valor: dato(auto.modelo) },
-    { etiqueta: 'Año', valor: dato(auto.anio) },
-    { etiqueta: 'Tipo', valor: dato(auto.tipo) },
-    { etiqueta: 'Motor', valor: dato(auto.motor) },
-    { etiqueta: 'Motorización', valor: dato(auto.motorizacion) },
-    { etiqueta: 'Cilindrada', valor: cilindrada(auto.cilindrada) },
-    { etiqueta: 'Transmisión', valor: dato(auto.transmision) },
-    { etiqueta: 'Tracción', valor: dato(auto.traccion) },
-    { etiqueta: 'Color', valor: dato(auto.color) },
-  ]
-
+  // 6. La pantalla
   return (
     <main className="producto-vista">
       <section className="producto">
-
         <div className="producto__arriba">
           <div className="pv-contenedor">
-            <Link href="/Modelos" className="producto__volver">
-              ← Volver al listado
-            </Link>
+            <Link href="/Modelos" className="producto__volver">← Volver al listado</Link>
 
             <div className="producto__principal">
+              {/* Foto grande y miniaturas */}
               <div className="producto__galeria">
-                <div className={`producto__foto${fotoActual ? '' : ' producto__foto--vacia'}`}>
-                  {fotoActual ? (
-                    <img
-                      src={fotoActual}
-                      alt={`${nombre} ${dato(auto.anio)}`}
-                      onError={ocultarSiFalla}
-                    />
-                  ) : (
-                    <span className="producto__foto-vacia">
-                      Sin imagen disponible
-                    </span>
-                  )}
+                <div className="producto__foto">
+                  <img src={fotos[fotoActiva]} alt={nombre} />
                 </div>
 
-                {fotos.length > 1 && (
-                  <ul className="producto__miniaturas">
-                    {fotos.map((foto, i) => (
-                      <li key={i}>
-                        <button
-                          type="button"
-                          className={`producto__miniatura${i === fotoActiva ? ' producto__miniatura--activa' : ''}`}
-                          aria-label={`Ver foto ${i + 1}`}
-                          aria-pressed={i === fotoActiva}
-                          onClick={() => setFotoActiva(i)}
-                        >
-                          <img src={foto} alt="" onError={ocultarSiFalla} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ul className="producto__miniaturas">
+                  {fotos.map((foto, numero) => (
+                    <li key={numero}>
+                      <button
+                        type="button"
+                        className={numero === fotoActiva
+                          ? 'producto__miniatura producto__miniatura--activa'
+                          : 'producto__miniatura'}
+                        onClick={() => setFotoActiva(numero)}
+                      >
+                        <img src={foto} alt={`Foto ${numero + 1}`} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
 
+              {/* Nombre, precio y texto principal */}
               <div className="producto__info">
                 <h1 className="producto__titulo">
-                  {nombre} <span className="producto__anio">{dato(auto.anio)}</span>
+                  {nombre} <span className="producto__anio">{auto.anio}</span>
                 </h1>
 
-                {auto.estado && (
-                  <p className={`producto__estado producto__estado--${estadoClase}`}>
-                    {auto.estado}
-                  </p>
-                )}
+                <p className={`producto__estado producto__estado--${auto.estado.toLowerCase()}`}>
+                  {auto.estado}
+                </p>
 
-                {etiquetas.length > 0 && (
-                  <ul className="producto__etiquetas">
-                    {etiquetas.map((e) => (
-                      <li key={e}>{e}</li>
-                    ))}
-                  </ul>
-                )}
+                <ul className="producto__etiquetas">
+                  <li>{auto.tipo}</li>
+                  <li>{auto.motorizacion}</li>
+                  <li>{auto.traccion}</li>
+                  <li>{auto.transmision}</li>
+                </ul>
 
                 <p className="producto__precio">
                   <span className="producto__precio-etiqueta">Precio</span>
                   <span className="producto__precio-moneda">USD</span>
                   <span className="producto__precio-valor">
-                    {Number.isFinite(precio)
-                      ? precio.toLocaleString('en-US')
-                      : '—'}
+                    {Number(auto.precio).toLocaleString('en-US')}
                   </span>
                 </p>
 
-                {principal && (
-                  <>
-                    <h2 className="producto__subtitulo">{principal.titulo}</h2>
-                    {parrafos(principal.descripcion, 'producto__descripcion')}
-                  </>
-                )}
+                <h2 className="producto__subtitulo">{principal?.titulo}</h2>
+                <p className="producto__descripcion" style={{ whiteSpace: 'pre-line' }}>{principal?.descripcion}</p>
 
-                <Link href="/Consultas" className="producto__boton">
-                  Consultar
-                </Link>
+                <Link href="/Consultas" className="producto__boton">Consultar</Link>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Zona oscura: métricas y ficha técnica */}
+        {/* Zona oscura: números grandes y ficha técnica */}
         <div className="producto__datos">
           <div className="pv-contenedor">
             <ul className="metricas">
-              {metricas.map((m) => (
-                <li key={m.id} className="metricas__item">
-                  <span className="metricas__etiqueta">{m.etiqueta}</span>
-                  <span className="metricas__valor">{m.valor}</span>
-                </li>
-              ))}
+              <li className="metricas__item">
+                <span className="metricas__etiqueta">Velocidad máxima</span>
+                <span className="metricas__valor">{auto.velocidad_max}</span>
+              </li>
+              <li className="metricas__item">
+                <span className="metricas__etiqueta">Aceleración 0 a 100 km/h</span>
+                <span className="metricas__valor">{auto.aceleracion}</span>
+              </li>
+              <li className="metricas__item">
+                <span className="metricas__etiqueta">Potencia</span>
+                <span className="metricas__valor">{auto.potencia_cv} CV</span>
+              </li>
+              <li className="metricas__item">
+                <span className="metricas__etiqueta">Kilometraje</span>
+                <span className="metricas__valor">{auto.kilometraje}</span>
+              </li>
             </ul>
 
             <div className="ficha">
               <h2 className="ficha__titulo">Ficha técnica</h2>
               <dl className="ficha__lista">
-                {ficha.map((f) => (
-                  <div key={f.etiqueta} className="ficha__dato">
-                    <dt>{f.etiqueta}</dt>
-                    <dd>{f.valor}</dd>
+                <div className="ficha__dato">
+                  <dt>Marca</dt>
+                  <dd>{auto.marca}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Modelo</dt>
+                  <dd>{auto.modelo}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Año</dt>
+                  <dd>{auto.anio}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Tipo</dt>
+                  <dd>{auto.tipo}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Motor</dt>
+                  <dd>{auto.motor}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Motorización</dt>
+                  <dd>{auto.motorizacion}</dd>
+                </div>
+                {/* Los eléctricos no tienen cilindrada */}
+                {auto.motorizacion !== 'Eléctrico' && (
+                  <div className="ficha__dato">
+                    <dt>Cilindrada</dt>
+                    <dd>{auto.cilindrada} cc</dd>
                   </div>
-                ))}
+                )}
+                <div className="ficha__dato">
+                  <dt>Transmisión</dt>
+                  <dd>{auto.transmision}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Tracción</dt>
+                  <dd>{auto.traccion}</dd>
+                </div>
+                <div className="ficha__dato">
+                  <dt>Color</dt>
+                  <dd>{auto.color}</dd>
+                </div>
               </dl>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Textos secundarios */}
-      {razones.length > 0 && (
-        <section className="razones">
-          <div className="pv-contenedor">
-            <h2 className="razones__titulo">
-              ¿Por qué elegir el {nombre}?
-            </h2>
+      {/* Textos secundarios: la imagen va alternando de lado */}
+      <section className="razones">
+        <div className="pv-contenedor">
+          <h2 className="razones__titulo">¿Por qué elegir el {nombre}?</h2>
 
-            <div className="razones__lista">
-              {razones.map((t, i) => (
-                <Razon
-                  key={t.texto_id ?? i}
-                  posicion={i % 2 === 0 ? 'derecha' : 'izquierda'}
-                  titulo={t.titulo}
-                  imagen={t.imagen}
-                  texto={t.descripcion}
-                />
-              ))}
-            </div>
+          <div className="razones__lista">
+            {secundarios.map((texto, numero) => (
+              <article
+                key={numero}
+                className={numero % 2 === 0 ? 'razon razon--derecha' : 'razon razon--izquierda'}
+              >
+                <div className="razon__cuerpo">
+                  <h3 className="razon__titulo">{texto.titulo}</h3>
+                  <p className="razon__texto" style={{ whiteSpace: 'pre-line' }}>{texto.descripcion}</p>
+                </div>
+                <div className="razon__imagen">
+                  <img src={urlImagen(texto.url_imagen)} alt="" />
+                </div>
+              </article>
+            ))}
           </div>
-        </section>
-      )}
+        </div>
+      </section>
     </main>
   )
 }

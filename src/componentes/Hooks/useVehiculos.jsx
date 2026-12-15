@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 
 const API = 'http://localhost:3000/api/vehiculos'
+const API_MARCAS = 'http://localhost:3000/api/marcas' // la ruta de tus marcas
+
 const MAX_TEXTOS = 3
 const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'webp']
 const MAX_MB = 5
@@ -39,24 +41,28 @@ const iniciales = () => ({
 })
 
 export default function useVehiculo() {
-    const [formAbierto, setFormAbierto] = useState(null)
-    const [recarga, setRecarga] = useState(0)
+    const [formAbierto, setFormAbierto] = useState(null) // null | 'nuevo' | auto a editar
     const [datos, setDatos] = useState(iniciales())
-    const [imagenes, setImagenes] = useState({})
-    const [actuales, setActuales] = useState({})
-    const [catalogos, setCatalogos] = useState({})
+    const [imagenes, setImagenes] = useState({})         // fotos nuevas elegidas
+    const [actuales, setActuales] = useState({})         // fotos ya guardadas
+    const [marcas, setMarcas] = useState([])
     const [enviando, setEnviando] = useState(false)
+    const [recarga, setRecarga] = useState(0)
 
     useEffect(() => {
-        axios.get(`${API}/catalogos`)
-            .then((res) => setCatalogos(res.data))
-            .catch((error) => console.error('No se pudieron cargar los catálogos:', error))
+        const config = {
+            headers: { Authorization: `${localStorage.getItem('token')}` },
+        }
+
+        axios.get(API_MARCAS, config)
+            .then((res) => setMarcas(Array.isArray(res.data) ? res.data : res.data.marcas ?? res.data.data ?? []))
+            .catch((error) => console.error('No se pudieron cargar las marcas:', error))
     }, [])
 
     const cambiarValor = (campo, valor) => {
         setDatos((datosAnteriores) => ({
             ...datosAnteriores,
-            [campo]: valor,
+            [campo]: valor.trimStart(),
         }))
     }
 
@@ -120,7 +126,7 @@ export default function useVehiculo() {
     const cambiarTexto = (index, campo, valor) => {
         setDatos((datosAnteriores) => {
             const nuevosTextos = [...datosAnteriores.textos_secundarios]
-            nuevosTextos[index] = { ...nuevosTextos[index], [campo]: valor }
+            nuevosTextos[index] = { ...nuevosTextos[index], [campo]: valor.trimStart() }
 
             return { ...datosAnteriores, textos_secundarios: nuevosTextos }
         })
@@ -171,6 +177,22 @@ export default function useVehiculo() {
         e.preventDefault()
         if (enviando) return
 
+        // Las imágenes se revisan acá; el resto lo controla el formulario con "required"
+        const faltan = VISTAS
+            .filter(({ campo }) => !imagenes[campo] && !actuales[campo])
+            .map(({ titulo }) => titulo)
+
+        datos.textos_secundarios.forEach((texto, index) => {
+            if (!imagenes[campoImagenTexto(index + 1)] && !texto.url_imagen) {
+                faltan.push(`Texto secundario ${index + 1}`)
+            }
+        })
+
+        if (faltan.length > 0) {
+            alert(`Faltan imágenes: ${faltan.join(', ')}`)
+            return
+        }
+
         const esNuevo = formAbierto === 'nuevo'
         const id = esNuevo ? null : formAbierto.vehiculo_id ?? formAbierto.id
 
@@ -180,6 +202,7 @@ export default function useVehiculo() {
             let valor = String(datos[campo] ?? '').trim()
 
             if (NUMERICOS.includes(campo)) valor = valor.replace(',', '.')
+            if (campo === 'cilindrada' && datos.motorizacion === 'Eléctrico') valor = ''
 
             formData.append(campo, valor)
         })
@@ -190,7 +213,6 @@ export default function useVehiculo() {
             formData.append(campo, archivo)
         })
 
-        // El token se lee en el momento de guardar, así siempre es el actual
         const config = {
             headers: { Authorization: `${localStorage.getItem('token')}` },
         }
@@ -219,8 +241,8 @@ export default function useVehiculo() {
     }
 
     return {
-        formAbierto, recarga, datos, imagenes, actuales, catalogos, enviando,
-        cambiarValor, abrirNuevo, abrirEdicion, cambiarImagen,
-        cambiarTexto, agregarTexto, eliminarTexto, guardar, cerrarFormulario,
+        formAbierto, recarga, datos, imagenes, actuales, marcas, enviando,
+        abrirNuevo, abrirEdicion, cerrarFormulario, cambiarValor,
+        cambiarImagen, cambiarTexto, agregarTexto, eliminarTexto, guardar,
     }
 }

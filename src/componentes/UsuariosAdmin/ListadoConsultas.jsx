@@ -9,10 +9,14 @@ export default function ListadoConsultas({ onEditar }) {
   const admin = localStorage.getItem('rol') === 'admin'
   const config = { headers: { Authorization: localStorage.getItem('token') } }
 
-  useEffect(() => {
-    axios.get('http://localhost:3000/api/consultas', config)
+  function Actualizar() {
+     axios.get('http://localhost:3000/api/consultas', config)
       .then(r => setConsultas(r.data.consultas))
       .catch(error => console.error('Error al obtener consultas:', error))
+  }
+
+  useEffect(() => {
+   Actualizar();
   }, [])
 
   const texto = busqueda.trim().toLowerCase()
@@ -25,7 +29,11 @@ export default function ListadoConsultas({ onEditar }) {
 
   const eliminarConsulta = (id) => {
     if (!window.confirm('¿Estás seguro de que querés eliminar esta consulta?')) return
-    setConsultas(prev => prev.filter(c => c.consulta_id !== id))
+    axios.delete(`http://localhost:3000/api/consultas/${id}`, config)
+      .then(() => {
+        Actualizar();
+      })
+      .catch(error => console.error('Error al eliminar consulta:', error))
   }
 
   return (
