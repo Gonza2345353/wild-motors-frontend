@@ -51,26 +51,35 @@
   }
 }
 
-/* En pantallas muy angostas queda solo con los íconos */
 @media (max-width: 640px) {
   .admin-aside {
-    padding: 20px 8px;
+    width: 100%;
+    min-height: auto;
+    padding: 8px;
+  }
+
+  .admin-aside ul {
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 4px;
+  }
+
+  .admin-aside li {
+    flex: 1;
+    min-width: 0;
   }
 
   .admin-aside__enlace {
+    flex-direction: column;
     justify-content: center;
-    padding: 0;
+    gap: 5px;
+    padding: 5px 2px;
+    font-size: 10px;
+    white-space: normal;
+    text-align: center;
   }
 
   .admin-aside__texto {
-    display: none;
+    display: block;
   }
-}
-.admin-aside {
-  flex: 0 0 245px;
-  box-sizing: border-box;
-  min-height: calc(100vh - 76px);
-  padding: 37px 15px 37px 15px;
-  background: #00001c;
-  color: #fff;
 }

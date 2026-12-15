@@ -97,3 +97,18 @@ img {
   padding: 35px;
   background: #f5f5f7;
 }
+
+@media (max-width: 640px) {
+  .admin__estructura {
+    flex-direction: column;
+  }
+
+  .admin-aside {
+    order: -1;
+  }
+
+  .admin__contenido {
+    width: 100%;
+    padding: 20px 14px;
+  }
+}
