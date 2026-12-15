@@ -3,24 +3,19 @@ import { Link, useParams } from 'wouter'
 import axios from 'axios'
 import '../../styles/Vista_producto.css'
 
-// Vite importa todas las fotos de la carpeta
 const FOTOS = import.meta.glob('../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}', {
   eager: true,
   import: 'default',
 })
 
-// De "vehiculo_5/foto.jpg" devuelve la imagen lista para usar en <img>
 const urlImagen = (ruta) => FOTOS[`../../imagenes/vehiculos/${ruta}`]
 
 export default function VistaProducto() {
-  // 1. El id del auto viene en la dirección: /usuario/Vista_producto/5
   const { id } = useParams()
 
-  // 2. Lo que la pantalla necesita recordar
   const [auto, setAuto] = useState(null)
   const [fotoActiva, setFotoActiva] = useState(0)
 
-  // 3. Cada vez que cambia el id, se busca ese auto
   useEffect(() => {
     setAuto(null)
     setFotoActiva(0)
@@ -30,7 +25,6 @@ export default function VistaProducto() {
       .catch((error) => console.error(error))
   }, [id])
 
-  // 4. Mientras no llega el auto, no hay nada para mostrar
   if (!auto) {
     return (
       <main className="producto-vista producto-vacio">
@@ -40,13 +34,11 @@ export default function VistaProducto() {
     )
   }
 
-  // 5. Preparamos lo que vamos a mostrar
   const nombre = `${auto.marca} ${auto.modelo}`
   const fotos = auto.imagenes.map((imagen) => urlImagen(imagen.url_imagen))
   const principal = auto.textos.find((texto) => texto.tipo === 'principal')
   const secundarios = auto.textos.filter((texto) => texto.tipo === 'secundario')
 
-  // 6. La pantalla
   return (
     <main className="producto-vista">
       <section className="producto">
@@ -55,7 +47,6 @@ export default function VistaProducto() {
             <Link href="/Modelos" className="producto__volver">← Volver al listado</Link>
 
             <div className="producto__principal">
-              {/* Foto grande y miniaturas */}
               <div className="producto__galeria">
                 <div className="producto__foto">
                   <img src={fotos[fotoActiva]} alt={nombre} />
@@ -78,7 +69,6 @@ export default function VistaProducto() {
                 </ul>
               </div>
 
-              {/* Nombre, precio y texto principal */}
               <div className="producto__info">
                 <h1 className="producto__titulo">
                   {nombre} <span className="producto__anio">{auto.anio}</span>
@@ -112,7 +102,6 @@ export default function VistaProducto() {
           </div>
         </div>
 
-        {/* Zona oscura: números grandes y ficha técnica */}
         <div className="producto__datos">
           <div className="pv-contenedor">
             <ul className="metricas">
@@ -161,7 +150,6 @@ export default function VistaProducto() {
                   <dt>Motorización</dt>
                   <dd>{auto.motorizacion}</dd>
                 </div>
-                {/* Los eléctricos no tienen cilindrada */}
                 {auto.motorizacion !== 'Eléctrico' && (
                   <div className="ficha__dato">
                     <dt>Cilindrada</dt>
@@ -186,7 +174,6 @@ export default function VistaProducto() {
         </div>
       </section>
 
-      {/* Textos secundarios: la imagen va alternando de lado */}
       <section className="razones">
         <div className="pv-contenedor">
           <h2 className="razones__titulo">¿Por qué elegir el {nombre}?</h2>
