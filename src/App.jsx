@@ -62,7 +62,7 @@ export default function App() {
             <Route path="/usuario/Vista_producto/:id">
               <Vista_producto auto={auto} />
             </Route>
-            
+
             <Route>
               <h1>Página no encontrada</h1>
             </Route>

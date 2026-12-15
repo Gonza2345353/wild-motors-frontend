@@ -43,12 +43,12 @@ export default function Home() {
         <img
           className="hero__imagen"
           src={Lambo}
-          alt="Lamborghini Temerario negro en un garaje oscuro"
+          alt="Lamborghini Revuelto negro en un garaje oscuro"
         />
         <div className="hero__contenido">
-          <h1 className="hero__titulo">Lamborghini&nbsp; Temerario</h1>
-          <p className="hero__specs">V12 &nbsp;-&nbsp; 760CV &nbsp;-&nbsp; TRACCION TRASERA</p>
-          <Link href={`/usuario/Vista_producto/${15}`} className="boton boton--blanco">
+          <h1 className="hero__titulo">Lamborghini&nbsp; Revuelto</h1>
+          <p className="hero__specs">V12 6.5 L híbrido &nbsp;-&nbsp; 1015 CV &nbsp;-&nbsp; TRACCION DELANTERA</p>
+          <Link href={`/usuario/Vista_producto/${21}`} className="boton boton--blanco">
             Descubrir más
           </Link>
         </div>
