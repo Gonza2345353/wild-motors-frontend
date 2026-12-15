@@ -33,13 +33,11 @@ export default function Tendencias() {
   return (
     <main className="tendencias">
 
-      {/* ===== Portada ===== */}
       <section className="tend-portada">
         <h1>Tendencias del mercado</h1>
         <p>Lo que más buscan, consultan y eligen nuestros clientes esta semana.</p>
       </section>
 
-      {/* ===== Los más buscados ===== */}
       <section className="tend-seccion">
         <h2>Los más buscados de la semana</h2>
 
@@ -48,7 +46,6 @@ export default function Tendencias() {
         </div>
       </section>
 
-      {/* ===== Números de la semana ===== */}
       <section className="tend-datos">
         <ul>
           {datos.map((d) => (
@@ -60,7 +57,6 @@ export default function Tendencias() {
         </ul>
       </section>
 
-      {/* ===== Cierre ===== */}
       <section className="tend-cierre">
         <h2>¿No encontraste lo que buscabas?</h2>
         <p>Escribinos y te ayudamos a encontrar el auto ideal para vos.</p>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import axios from 'axios'
 
 const API = 'http://localhost:3000/api/vehiculos'
-const API_MARCAS = 'http://localhost:3000/api/marcas' // la ruta de tus marcas
+const API_MARCAS = 'http://localhost:3000/api/marcas' 
 
 const MAX_TEXTOS = 3
 const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'webp']
@@ -41,10 +41,10 @@ const iniciales = () => ({
 })
 
 export default function useVehiculo() {
-    const [formAbierto, setFormAbierto] = useState(null) // null | 'nuevo' | auto a editar
+    const [formAbierto, setFormAbierto] = useState(null) 
     const [datos, setDatos] = useState(iniciales())
-    const [imagenes, setImagenes] = useState({})         // fotos nuevas elegidas
-    const [actuales, setActuales] = useState({})         // fotos ya guardadas
+    const [imagenes, setImagenes] = useState({})        
+    const [actuales, setActuales] = useState({})     
     const [marcas, setMarcas] = useState([])
     const [enviando, setEnviando] = useState(false)
     const [recarga, setRecarga] = useState(0)
@@ -177,7 +177,6 @@ export default function useVehiculo() {
         e.preventDefault()
         if (enviando) return
 
-        // Las imágenes se revisan acá; el resto lo controla el formulario con "required"
         const faltan = VISTAS
             .filter(({ campo }) => !imagenes[campo] && !actuales[campo])
             .map(({ titulo }) => titulo)

@@ -8,7 +8,6 @@ import exclusividad from '../../imagenes/complementarias/exclusividad.jpg'
 export default function Quienes_somos() {
   return (
     <main className="nosotros">
-      {/* Escena principal */}
       <section className="nosotros__escena">
         <h1 className="nosotros__titulo">Sobre Nosotros</h1>
 
@@ -35,16 +34,13 @@ export default function Quienes_somos() {
         </div>
       </section>
 
-      {/* Franja azul */}
       <div className="nosotros__franja" aria-hidden="true" />
 
-      {/* Qué nos diferencia */}
       <section className="diferencias">
         <h2 className="diferencias__titulo">Que nos diferencia del resto</h2>
 
         <div className="diferencias__grilla">
 
-          {/* Curaduría automotriz */}
           <article className="diferencia">
             <div className="diferencia__imagen">
               <img
@@ -60,7 +56,6 @@ export default function Quienes_somos() {
             </p>
           </article>
 
-          {/* Elección con identidad */}
           <article className="diferencia">
             <div className="diferencia__imagen">
               <img
@@ -76,7 +71,6 @@ export default function Quienes_somos() {
             </p>
           </article>
 
-          {/* Exclusividad sin fronteras */}
           <article className="diferencia">
             <div className="diferencia__imagen">
               <img

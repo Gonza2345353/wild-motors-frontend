@@ -38,7 +38,6 @@ export default function Home() {
   }, [])
   return (
     <main>
-      {/* ===== Hero ===== */}
       <section className="hero">
         <img
           className="hero__imagen"
@@ -54,7 +53,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Por qué elegirnos ===== */}
       <section className="elegirnos">
         <h2 className="titulo-seccion">¿Porque Elegirnos ?</h2>
         <div className="elegirnos__textos">
@@ -71,7 +69,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Financiación ===== */}
       <section className="financiacion">
         <div className="financiacion__imagen">
           <img src={tasa0} />
@@ -97,7 +94,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Autos eléctricos ===== */}
       <section className="electricos">
         <img
           className="electricos__imagen"
@@ -115,8 +111,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ===== Elegí tu auto ===== */}
-      {/* ===== Elegí tu auto ===== */}
       <section className="catalogo">
         <h2 className="titulo-seccion">
           ¡¡Elegí tu auto y aprovechá tu tasa del 0% en intereses!!

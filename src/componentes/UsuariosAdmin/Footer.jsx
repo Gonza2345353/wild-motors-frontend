@@ -11,7 +11,6 @@ export default function Footer() {
           <h3 className="footer__titulo">Wild Motors</h3>
 
           <ul>
-            {/* Los enlaces con # llevan a una sección del Home (usan <a>, no <Link>) */}
             <li><a href="/Quienes_somos">Quienes somos y que hacemos</a></li>
             <li><a href="/financiacion">Propuesta</a></li>
             <li><Link href="/Consultas">Atención por correo</Link></li>
@@ -34,7 +33,6 @@ export default function Footer() {
           <h3 className="footer__titulo">Políticas y ayuda</h3>
 
           <ul>
-            {/* Estas páginas todavía no existen: quedan con # hasta crearlas */}
             <li><a href="#">Políticas de privacidad</a></li>
             <li><a href="#">Términos y condiciones</a></li>
             <li><a href="#">Preguntas frecuentes</a></li>
