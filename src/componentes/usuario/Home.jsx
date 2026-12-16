@@ -21,8 +21,8 @@ export default function Home() {
 
   const config = {
     headers: {
-      Authorization: `Bearer ${localStorage.getItem('token')}`,
-      'bd-Autorizacion': '48401155'
+      Authorization: `${sessionStorage.getItem('token')}`,
+     
     }
   }
 

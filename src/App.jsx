@@ -16,14 +16,14 @@ import Aside from './componentes/admin/Aside'
 import Panel from './componentes/admin/Panel'
 import ConsultasAdmin from './componentes/admin/Consultas'
 import Vehiculos from './componentes/admin/Vehiculos'
-import Usuarios from './componentes/admin/usuarios'
+import Usuarios from './componentes/admin/Usuarios'
 
 
 export default function App() {
 
   const [usuario] = useState(() => {
-    const token = localStorage.getItem('token')
-    const rol = localStorage.getItem('rol')
+    const token = sessionStorage.getItem('token')
+    const rol = sessionStorage.getItem('rol')
     if (!token || !rol) return null
     return { rol }
   })

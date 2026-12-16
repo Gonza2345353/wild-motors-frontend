@@ -60,7 +60,7 @@ export default function Vehiculos() {
     const referenciasImagenes = useRef({})
 
     const config = {
-        headers: { Authorization: localStorage.getItem('token') }
+        headers: { Authorization: sessionStorage.getItem('token') }
     }
 
     useEffect(() => {

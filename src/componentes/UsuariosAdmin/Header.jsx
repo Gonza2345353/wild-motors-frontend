@@ -9,11 +9,11 @@ export default function Header({ admin = false }) {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [enInicio] = useRoute('/')
 
-  const nombre = localStorage.getItem('nombre')
-  const correo = localStorage.getItem('correo')
+  const nombre = sessionStorage.getItem('nombre')
+  const correo = sessionStorage.getItem('correo')
 
   function cerrarSesion() {
-    localStorage.clear()
+    sessionStorage.clear()
     window.location.href = 'http://localhost:5173'
   }
 

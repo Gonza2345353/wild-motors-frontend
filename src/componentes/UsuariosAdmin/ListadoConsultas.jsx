@@ -6,8 +6,8 @@ import TarjetaCons from './Tarjetas_consultas'
 export default function ListadoConsultas({ onEditar }) {
   const [consultas, setConsultas] = useState([])
   const [busqueda, setBusqueda] = useState('')
-  const admin = localStorage.getItem('rol') === 'admin'
-  const config = { headers: { Authorization: localStorage.getItem('token') } }
+  const admin = sessionStorage.getItem('rol') === 'admin'
+  const config = { headers: { Authorization: sessionStorage.getItem('token') } }
 
   function Actualizar() {
      axios.get('http://localhost:3000/api/consultas', config)
