@@ -1,20 +1,17 @@
 # Wild Motors - Frontend
 
-Sitio web de **Wild Motors**, una concesionaria de autos deportivos. Los usuarios pueden ver el catálogo, filtrarlo, mirar el detalle de cada auto y enviar consultas. Los administradores gestionan vehículos, marcas y usuarios desde un panel.
+Sitio web de **Wild Motors**, una concesionaria de autos deportivos. Los clientes ven el catálogo y envían consultas; los administradores gestionan vehículos, marcas, usuarios y consultas.
 
 ## Tecnologías
 
-- React 19 con Vite 8
-- wouter 3 (rutas)
-- axios (conexión con el backend)
-- react-icons (íconos)
+- React 19 y Vite 8
+- wouter (rutas), axios (peticiones) y react-icons
 - oxlint (revisión del código)
 
 ## Requisitos
 
-- Node.js instalado
+- Node.js 20.19 o superior (o 22.12+)
 - El backend funcionando en `http://localhost:3000`
-- La carpeta del backend (`Backend`) al lado de esta (`Frontend`), porque guarda las imágenes de los autos dentro de `src/imagenes/vehiculos`
 
 ## Instalación y ejecución
 
@@ -23,60 +20,66 @@ npm install
 npm run dev
 ```
 
-La página se abre en la dirección que muestra la terminal (normalmente `http://localhost:5173`).
+Se abre en `http://localhost:5173` (el backend solo acepta esa dirección).
 
 | Comando | Para qué sirve |
 |---|---|
-| `npm run dev` | Para programar |
+| `npm run dev` | Desarrollo |
 | `npm run build` | Genera la versión final |
-| `npm run preview` | Prueba la versión final en tu computadora |
-| `npm run lint` | Revisa el código en busca de errores |
+| `npm run preview` | Prueba la versión final |
+| `npm run lint` | Revisa el código |
 
 ## Páginas
+
+Sin sesión iniciada se muestra siempre el inicio de sesión y registro.
+
+**Cliente**
 
 | Ruta | Qué muestra |
 |---|---|
 | `/` | Inicio |
-| `/Modelos` | Catálogo con filtros por categoría, marca, precio y motorización |
+| `/Modelos` | Catálogo con filtros |
 | `/usuario/Vista_producto/:id` | Detalle de un auto |
-| `/Consultas` | Consultas del usuario |
 | `/Tendencias` | Modelos destacados |
+| `/Quienes_somos` | Sobre nosotros |
+| `/Consultas` | Enviar, editar y borrar consultas |
 
-Los filtros también se pueden aplicar desde la dirección, por ejemplo `/Modelos?motorizacion=Nafta` o `/Modelos?tipo_id=1`.
+**Administrador**
 
-## Panel de administración
-
-- **Vehículos:** agregar, editar y eliminar autos.
-- **Marcas:** agregar, editar y eliminar marcas.
-- **Usuarios:** ver los usuarios registrados y restringir o devolver su acceso.
-
-## Cómo está organizado
-
-| Archivo | Para qué sirve |
+| Ruta | Qué muestra |
 |---|---|
-| `Vehiculos.jsx` | Formulario y lista de vehículos del panel |
-| `Hooks/useVehiculos.js` | Lógica del formulario: carga, guardado y envío al backend |
-| `Hooks/opcionesVehiculos.js` | Opciones fijas (tipo, color, motorización, transmisión, tracción y estado) |
-| `Listadoprod.jsx`, `Filtroprod.jsx`, `Tarjetas.jsx` | Catálogo, filtros y tarjetas de autos |
-| `VistaProducto.jsx` | Página de detalle de un auto |
-| `Usuarios.jsx` | Lista de usuarios del panel |
-| `Footer.jsx`, `Home.jsx` | Pie de página e inicio |
+| `/` | Resumen y gestión de marcas |
+| `/admin/vehiculos` | Agregar, editar y eliminar autos |
+| `/admin/usuarios` | Restringir o devolver acceso |
+| `/admin/consultas` | Consultas recibidas |
 
-## Reglas del formulario de vehículos
+## Estructura
 
-- Todos los datos son obligatorios, incluidas las 6 fotos y los textos secundarios que se agreguen.
-- La cilindrada no se pide en los autos eléctricos.
-- Las imágenes pueden ser `png`, `jpg`, `jpeg` o `webp`, de hasta 5 MB.
-- El navegador no deja enviar el formulario si falta un dato o se pasa un límite.
+```
+src/
+  App.jsx              Rutas según el rol
+  componentes/
+    admin/             Panel, vehículos, usuarios, consultas y menú
+    usuario/           Login, inicio, detalle, filtros y demás páginas
+    UsuariosAdmin/     Partes compartidas: header, footer, tarjetas y listados
+    Hooks/             useVehiculos, useMarcas, useUsuario, useConsultas
+  styles/              Un CSS por pantalla o componente
+  imagenes/            Imágenes fijas del sitio
+```
+
+## Sesión
+
+El token, rol, nombre y correo se guardan en `sessionStorage`, así que la sesión se cierra al cerrar la pestaña.
 
 ## Imágenes
 
-Las fotos se cargan desde `src/imagenes/vehiculos` con `import.meta.glob` de Vite. Funciona en desarrollo (`npm run dev`); en la versión final (`npm run build`) las imágenes subidas después no aparecen, salvo que el backend las publique.
+Las fotos de los autos las publica el backend en `http://localhost:3000/imagenes/vehiculos/`.
 
-## Ramas
+## Formulario de vehículos
 
-- `main`: versión estable.
-- `testing`: pruebas antes de pasar los cambios a `main`.
+- Todos los datos son obligatorios, con las 6 fotos y de 1 a 3 textos secundarios con su imagen.
+- Los autos eléctricos no llevan cilindrada.
+- Imágenes `png`, `jpg`, `jpeg` o `webp`, hasta 5 MB.
 
 ## Autor
 
