@@ -5,39 +5,26 @@ import Tarjetas from './Tarjetas'
 import { useState, useEffect } from 'react'
 import axios from 'axios'
 
-const URL_BASE = 'http://localhost:3000/api'
+const URL_BASE = 'http://localhost:3000/api/vehiculos'
 
-export default function Listadoprod({
-  admin = false,
-  busqueda = '',
-  onEditar,
-  onCambios,
-  onSeleccionarAuto
-}) {
+export default function Listadoprod({ admin = false, busqueda = '', onEditar }) {
   const [vehiculos, setVehiculos] = useState([])
-
   const [filtros, setFiltros] = useState({
     categoria: '',
     marcas: [],
     precioMinimo: '',
     precioMaximo: ''
   })
-
   const [motorizacion, setMotorizacion] = useState('todos')
 
   const config = {
     headers: {
-      Authorization: `${localStorage.getItem('token')}`
+      Authorization: localStorage.getItem('token')
     }
   }
 
   useEffect(() => {
-    if (admin) {
-      Actualizar()
-      return
-    }
-
-    const params = {
+    const params = admin ? {} : {
       tipo_id: filtros.categoria,
       marcas: filtros.marcas.join(','),
       precioMinimo: filtros.precioMinimo,
@@ -45,50 +32,32 @@ export default function Listadoprod({
       motorizacion
     }
 
-    axios.get(`${URL_BASE}/vehiculos`, {
-      ...config,
-      params
-    })
-      .then((respuesta) => setVehiculos(respuesta.data))
+    axios.get(URL_BASE, { ...config, params })
+      .then((res) => setVehiculos(res.data))
       .catch((error) => {
         console.error(error)
-        alert(error.response?.data || 'No se pudo extraer los vehículos')
+        alert(error.response?.data || 'No se pudieron cargar los vehículos')
       })
   }, [filtros, motorizacion, admin])
 
-  function Actualizar() {
-    axios.get(`${URL_BASE}/vehiculos`, config)
-      .then((respuesta) => setVehiculos(respuesta.data))
-      .catch((error) => {
-        console.error(error)
-        alert(error.response?.data || 'No se pudo extraer los vehículos')
-      })
-  }
-
-  function Eliminar(vehiculo_id) {
+  function Eliminar(id) {
     if (!window.confirm('¿Estás seguro de eliminar este vehículo?')) return
 
-    axios.delete(`${URL_BASE}/vehiculos/${vehiculo_id}`, config)
-      .then(() => Actualizar())
+    axios.delete(`${URL_BASE}/${id}`, config)
+      .then(() => {
+        axios.get(URL_BASE, config)
+          .then((res) => setVehiculos(res.data))
+      })
       .catch((error) => {
         console.error(error)
-        const mensaje = error.response?.data
-        alert(typeof mensaje === 'string' ? mensaje : 'No se pudo eliminar el vehículo')
+        alert('No se pudo eliminar el vehículo')
       })
   }
-
-  const normalizar = (texto) =>
-    String(texto ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim()
 
   const autosMostrar = admin
     ? vehiculos.filter((auto) =>
-        !busqueda ||
-        normalizar(auto.marca).includes(normalizar(busqueda)) ||
-        normalizar(auto.modelo).includes(normalizar(busqueda))
+        auto.marca.toLowerCase().includes(busqueda.toLowerCase()) ||
+        auto.modelo.toLowerCase().includes(busqueda.toLowerCase())
       )
     : vehiculos
 
@@ -100,7 +69,6 @@ export default function Listadoprod({
           <h1 className="listado__titulo">
             Encuentra tu Auto acá y disfruta de las mejores ofertas
           </h1>
-
           <p className="listado__subtitulo">
             Elegí tu auto y recibilo en todo el país con una tasa de interés del 0%.
           </p>
@@ -122,7 +90,6 @@ export default function Listadoprod({
             <div className="listado__barra">
               <label>
                 <span className="listado__oculto">Tipo de motorización</span>
-
                 <select
                   className="listado_select"
                   value={motorizacion}
@@ -144,7 +111,6 @@ export default function Listadoprod({
                 admin={admin}
                 onEditar={onEditar}
                 onEliminar={Eliminar}
-                onSeleccionarAuto={onSeleccionarAuto}  
               />
             </div>
           </div>

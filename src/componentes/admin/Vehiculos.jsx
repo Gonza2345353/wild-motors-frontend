@@ -1,41 +1,47 @@
-import { useState, useEffect } from 'react'
+
+import { useState, useEffect, useRef } from 'react'
+import axios from 'axios'
 import { FiPlus, FiSearch, FiX } from 'react-icons/fi'
+
 import Listadoprod from '../UsuariosAdmin/Listadopord'
-import useVehiculo, { VISTAS } from '../Hooks/useVehiculos'
-import { OPCIONES } from '../Hooks/opcionesVehiculos'
+import useVehiculos from '../Hooks/useVehiculos'
+
 import '../../styles/Vehiculos.css'
 
-const ANIO_MAX = new Date().getFullYear() + 1;
+const API = 'http://localhost:3000/api/vehiculos'
+const URL_IMAGENES = 'http://localhost:3000/imagenes/vehiculos'
 
-const FOTOS = import.meta.glob('../../imagenes/vehiculos/**/*.{png,jpg,jpeg,webp}', {
-    eager: true,
-    import: 'default',
-})
+const VISTAS = [
+    { campo: 'imagen_frontal_3_4', vista: 'frontal_34', titulo: 'Frontal 3/4' },
+    { campo: 'imagen_trasera_3_4', vista: 'trasera_34', titulo: 'Trasera 3/4' },
+    { campo: 'imagen_lateral', vista: 'lateral', titulo: 'Lateral' },
+    { campo: 'imagen_frontal', vista: 'frontal', titulo: 'Frontal' },
+    { campo: 'imagen_trasera', vista: 'trasera', titulo: 'Trasera' },
+    { campo: 'imagen_interior', vista: 'interior', titulo: 'Interior' }
+]
 
-const urlImagen = (ruta) => FOTOS[`../../imagenes/vehiculos/${ruta}`]
+const ANIO_MAX = new Date().getFullYear() + 1
+const MAX_TEXTOS = 3
+const MAX_MB = 5
+const EXTENSIONES_PERMITIDAS = ['png', 'jpg', 'jpeg', 'webp']
 
-function VistaPrevia({ archivo, actual }) {
-    const [nueva, setNueva] = useState(null)
+const OPCIONES_VACIAS = {
+    marcas: [], tipos: [], colores: [], motorizaciones: [],
+    transmisiones: [], tracciones: [], estados: []
+}
 
-    useEffect(() => {
-        if (!archivo) { setNueva(null); return }
-        const url = URL.createObjectURL(archivo)
-        setNueva(url)
-        return () => URL.revokeObjectURL(url)
-    }, [archivo])
-
-    const src = nueva || (actual ? urlImagen(actual) : null)
-
-    return src ? <img className="formulario__preview" src={src} alt="" /> : null
+function VistaPrevia({ referencia }) {
+    return <img ref={referencia} alt="Vista previa" className="formulario__vista-previa" />
 }
 
 function Selector({ etiqueta, campo, valor, opciones = [], onCambio }) {
     return (
-        <label>{etiqueta}
+        <label>
+            {etiqueta}
             <select value={valor ?? ''} onChange={(e) => onCambio(campo, e.target.value)} required>
                 <option value="">Seleccionar</option>
-                {opciones.map(({ nombre }) => (
-                    <option key={nombre} value={nombre}>{nombre}</option>
+                {opciones.map(({ id, nombre }) => (
+                    <option key={id} value={nombre}>{nombre}</option>
                 ))}
             </select>
         </label>
@@ -43,13 +49,213 @@ function Selector({ etiqueta, campo, valor, opciones = [], onCambio }) {
 }
 
 export default function Vehiculos() {
-    const [busqueda, setBusqueda] = useState('')
+    const [vehiculo, cambiarValor, cambiarTexto, agregarTexto, eliminarTexto, llenarFormulario] = useVehiculos()
 
-    const {
-        formAbierto, recarga, datos, imagenes, actuales, marcas, enviando,
-        abrirNuevo, abrirEdicion, cambiarValor, cambiarImagen,
-        cambiarTexto, agregarTexto, eliminarTexto, guardar, cerrarFormulario,
-    } = useVehiculo()
+    const [busqueda, setBusqueda] = useState('')
+    const [formAbierto, setFormAbierto] = useState(null)
+    const [recarga, setRecarga] = useState(0)
+    const [enviando, setEnviando] = useState(false)
+    const [opciones, setOpciones] = useState(OPCIONES_VACIAS)
+
+    const referenciasImagenes = useRef({})
+
+    const config = {
+        headers: { Authorization: localStorage.getItem('token') }
+    }
+
+    useEffect(() => {
+        axios.get(`${API}/opciones`, config)
+            .then((res) => setOpciones(res.data))
+            .catch((error) => console.error('Error al consultar opciones:', error))
+    }, [])
+
+    const imagenValida = (archivo) => {
+        const extension = archivo.name.split('.').pop().toLowerCase()
+        if (!EXTENSIONES_PERMITIDAS.includes(extension)) {
+            alert('Solo se permiten imágenes PNG, JPG, JPEG o WEBP')
+            return false
+        }
+        if (archivo.size > MAX_MB * 1024 * 1024) {
+            alert('La imagen no puede superar los 5 MB')
+            return false
+        }
+        return true
+    }
+
+    const cambiarDato = (campo, valor) => {
+        if (valor === undefined) return
+        if (valor instanceof File && !imagenValida(valor)) return
+
+        cambiarValor(campo, typeof valor === 'string' ? valor.trimStart() : valor)
+    }
+
+    const cambiarDatoTexto = (index, campo, valor) => {
+        if (valor === undefined) return
+        if (valor instanceof File && !imagenValida(valor)) return
+
+        cambiarTexto(
+            index,
+            campo,
+            typeof valor === 'string' ? valor.trimStart() : valor
+        )
+    }
+
+    useEffect(() => {
+        const urlsTemporales = []
+
+        VISTAS.forEach(({ campo }) => {
+            const elemento = referenciasImagenes.current[campo]
+            if (!elemento) return
+
+            const imagen = vehiculo[campo]
+
+            if (imagen instanceof File) {
+                const url = URL.createObjectURL(imagen)
+                elemento.src = url
+                urlsTemporales.push(url)
+            } else {
+                elemento.src = imagen ? `${URL_IMAGENES}/${imagen}` : ''
+            }
+        })
+
+        vehiculo.textos_secundarios.forEach((texto, index) => {
+            const elemento = referenciasImagenes.current[`imagen_texto_secundario_${index + 1}`]
+            if (!elemento) return
+
+            if (texto.archivo instanceof File) {
+                const url = URL.createObjectURL(texto.archivo)
+                elemento.src = url
+                urlsTemporales.push(url)
+            } else {
+                elemento.src = texto.url_imagen
+                    ? `${URL_IMAGENES}/${texto.url_imagen}`
+                    : ''
+            }
+        })
+
+        return () => urlsTemporales.forEach(URL.revokeObjectURL)
+    }, [vehiculo])
+
+    const abrirNuevo = () => {
+        llenarFormulario()
+        setFormAbierto('nuevo')
+    }
+
+    const abrirEdicion = (auto) => {
+        const textos = auto.textos || []
+        const principal = textos.find((texto) => texto.tipo === 'principal')
+
+        const secundarios = textos
+            .filter((texto) => texto.tipo === 'secundario')
+            .map((texto) => ({
+                titulo: texto.titulo,
+                texto: texto.descripcion,
+                archivo: null,
+                url_imagen: texto.url_imagen
+            }))
+
+        const imagenes = {}
+
+        VISTAS.forEach(({ campo, vista }) => {
+            imagenes[campo] = auto.imagenes?.find(
+                (imagen) => imagen.tipo_vista === vista
+            )?.url_imagen ?? null
+        })
+
+        llenarFormulario({
+            ...auto,
+            ...imagenes,
+            titulo_principal: principal?.titulo ?? '',
+            texto_principal: principal?.descripcion ?? '',
+            textos_secundarios: secundarios.length
+                ? secundarios
+                : [{ titulo: '', texto: '', archivo: null, url_imagen: null }]
+        })
+
+        setFormAbierto(auto)
+    }
+
+    const cerrarFormulario = () => {
+        llenarFormulario()
+        setFormAbierto(null)
+    }
+
+    const obtenerRuta = (url) => {
+        if (!url) return null
+        return url.replace(/^https?:\/\/[^/]+\/imagenes\/vehiculos\//, '')
+    }
+
+    const guardar = async (e) => {
+        e.preventDefault()
+        if (enviando) return
+
+        const faltan = VISTAS
+            .filter(({ campo }) => !vehiculo[campo])
+            .map(({ titulo }) => titulo)
+
+        vehiculo.textos_secundarios.forEach((texto, index) => {
+            if (!texto.archivo && !texto.url_imagen) {
+                faltan.push(`Texto secundario ${index + 1}`)
+            }
+        })
+
+        if (faltan.length) {
+            alert(`Faltan imágenes: ${faltan.join(', ')}`)
+            return
+        }
+
+        setEnviando(true)
+
+        try {
+            const formulario = new FormData()
+
+            Object.entries(vehiculo).forEach(([campo, valor]) => {
+                if (campo === 'textos_secundarios' ||
+                    VISTAS.some((imagen) => imagen.campo === campo)) return
+
+                formulario.append(campo, valor ?? '')
+            })
+
+            VISTAS.forEach(({ campo }) => {
+                if (vehiculo[campo] instanceof File) {
+                    formulario.append(campo, vehiculo[campo])
+                }
+            })
+
+            const textos = vehiculo.textos_secundarios.map(({ archivo, ...texto }) => ({
+                ...texto,
+                url_imagen: obtenerRuta(texto.url_imagen)
+            }))
+
+            formulario.append('textos_secundarios', JSON.stringify(textos))
+
+            vehiculo.textos_secundarios.forEach((texto, index) => {
+                if (texto.archivo instanceof File) {
+                    formulario.append(`imagen_texto_secundario_${index + 1}`, texto.archivo)
+                }
+            })
+
+            if (formAbierto === 'nuevo') {
+                await axios.post(API, formulario, config)
+            } else {
+                await axios.put(`${API}/${formAbierto.vehiculo_id}`, formulario, config)
+            }
+
+            alert(formAbierto === 'nuevo'
+                ? 'Vehículo agregado correctamente'
+                : 'Cambios guardados correctamente'
+            )
+
+            cerrarFormulario()
+            setRecarga((anterior) => anterior + 1)
+
+        } catch (error) {
+            console.error('Error al guardar el vehículo:', error)
+            alert(error.response?.data?.error || 'No se pudo guardar el vehículo')
+        } finally {
+            setEnviando(false)
+        }
+    }
 
     return (
         <section className="vehiculos-admin">
@@ -65,7 +271,12 @@ export default function Vehiculos() {
                 <label className="vehiculos-admin__buscador">
                     <span className="vehiculos-admin__oculto">Buscar vehículo</span>
                     <FiSearch size={16} />
-                    <input type="search" placeholder="Buscar..." value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+                    <input
+                        type="search"
+                        placeholder="Buscar..."
+                        value={busqueda}
+                        onChange={(e) => setBusqueda(e.target.value)}
+                    />
                 </label>
             </div>
 
@@ -79,30 +290,32 @@ export default function Vehiculos() {
                             <h3>01 - Información general</h3>
                             <div className="formulario__grid">
 
-                                <Selector etiqueta="Marca" campo="marca" valor={datos.marca}
-                                    opciones={marcas} onCambio={cambiarValor} />
+                                <Selector etiqueta="Marca" campo="marca" valor={vehiculo.marca}
+                                    opciones={opciones.marcas} onCambio={cambiarDato} />
 
-                                <label>Modelo
-                                    <input type="text" maxLength={50} value={datos.modelo ?? ''}
-                                        onChange={(e) => cambiarValor('modelo', e.target.value)} required />
+                                <label>
+                                    Modelo
+                                    <input type="text" maxLength={50} value={vehiculo.modelo}
+                                        onChange={(e) => cambiarDato('modelo', e.target.value)} required />
                                 </label>
 
-                                <label>Año
-                                    <input type="number" min="1900" max={ANIO_MAX} step="1" value={datos.anio ?? ''}
-                                        onChange={(e) => cambiarValor('anio', e.target.value)} required />
+                                <label>
+                                    Año
+                                    <input type="number" min="1900" max={ANIO_MAX} step="1"
+                                        value={vehiculo.anio} onChange={(e) => cambiarDato('anio', e.target.value)} required />
                                 </label>
 
-                                <label>Precio
-                                    <input type="number" min="1" max="999999999" step="1" value={datos.precio ?? ''}
-                                        onChange={(e) => cambiarValor('precio', e.target.value)} required />
+                                <label>
+                                    Precio
+                                    <input type="number" min="1" max="999999999" step="1"
+                                        value={vehiculo.precio} onChange={(e) => cambiarDato('precio', e.target.value)} required />
                                 </label>
 
-                                <Selector etiqueta="Tipo de vehículo" campo="tipo" valor={datos.tipo}
-                                    opciones={OPCIONES.tipo} onCambio={cambiarValor} />
+                                <Selector etiqueta="Tipo de vehículo" campo="tipo" valor={vehiculo.tipo}
+                                    opciones={opciones.tipos} onCambio={cambiarDato} />
 
-                                <Selector etiqueta="Color" campo="color" valor={datos.color}
-                                    opciones={OPCIONES.color} onCambio={cambiarValor} />
-
+                                <Selector etiqueta="Color" campo="color" valor={vehiculo.color}
+                                    opciones={opciones.colores} onCambio={cambiarDato} />
                             </div>
                         </section>
 
@@ -110,47 +323,52 @@ export default function Vehiculos() {
                             <h3>02 - Características técnicas</h3>
                             <div className="formulario__grid">
 
-                                <Selector etiqueta="Motorización" campo="motorizacion" valor={datos.motorizacion}
-                                    opciones={OPCIONES.motorizacion} onCambio={cambiarValor} />
+                                <Selector etiqueta="Motorización" campo="motorizacion" valor={vehiculo.motorizacion}
+                                    opciones={opciones.motorizaciones} onCambio={cambiarDato} />
 
-                                <label>Motor
-                                    <input type="text" maxLength={60} value={datos.motor ?? ''}
-                                        onChange={(e) => cambiarValor('motor', e.target.value)} required />
+                                <label>
+                                    Motor
+                                    <input type="text" maxLength={60} value={vehiculo.motor}
+                                        onChange={(e) => cambiarDato('motor', e.target.value)} required />
                                 </label>
 
-                                <label>Potencia (CV)
-                                    <input type="number" min="1" max="3000" step="1" value={datos.potencia_cv ?? ''}
-                                        onChange={(e) => cambiarValor('potencia_cv', e.target.value)} required />
+                                <label>
+                                    Potencia (CV)
+                                    <input type="number" min="1" max="3000" step="1"
+                                        value={vehiculo.potencia_cv} onChange={(e) => cambiarDato('potencia_cv', e.target.value)} required />
                                 </label>
 
-                                {/* Un eléctrico no tiene cilindrada */}
-                                <label>Cilindrada (cc)
+                                <label>
+                                    Cilindrada (cc)
                                     <input type="number" min="50" max="10000" step="1"
-                                        value={datos.cilindrada ?? ''} disabled={datos.motorizacion === 'Eléctrico'}
-                                        onChange={(e) => cambiarValor('cilindrada', e.target.value)} required />
+                                        value={vehiculo.cilindrada} disabled={vehiculo.motorizacion === 'Eléctrico'}
+                                        onChange={(e) => cambiarDato('cilindrada', e.target.value)}
+                                        required={vehiculo.motorizacion !== 'Eléctrico'} />
                                 </label>
 
-                                <label>Kilometraje
-                                    <input type="number" min="0" max="1000000" step="1" value={datos.kilometraje ?? ''}
-                                        onChange={(e) => cambiarValor('kilometraje', e.target.value)} required />
+                                <label>
+                                    Kilometraje
+                                    <input type="number" min="0" max="1000000" step="1"
+                                        value={vehiculo.kilometraje} onChange={(e) => cambiarDato('kilometraje', e.target.value)} required />
                                 </label>
 
-                                <Selector etiqueta="Transmisión" campo="transmision" valor={datos.transmision}
-                                    opciones={OPCIONES.transmision} onCambio={cambiarValor} />
+                                <Selector etiqueta="Transmisión" campo="transmision" valor={vehiculo.transmision}
+                                    opciones={opciones.transmisiones} onCambio={cambiarDato} />
 
-                                <Selector etiqueta="Tracción" campo="traccion" valor={datos.traccion}
-                                    opciones={OPCIONES.traccion} onCambio={cambiarValor} />
+                                <Selector etiqueta="Tracción" campo="traccion" valor={vehiculo.traccion}
+                                    opciones={opciones.tracciones} onCambio={cambiarDato} />
 
-                                <label>Aceleración 0-100 km/h (s)
-                                    <input type="number" min="1" max="30" step="0.1" value={datos.aceleracion ?? ''}
-                                        onChange={(e) => cambiarValor('aceleracion', e.target.value)} required />
+                                <label>
+                                    Aceleración 0-100 km/h (s)
+                                    <input type="number" min="1" max="30" step="0.1"
+                                        value={vehiculo.aceleracion} onChange={(e) => cambiarDato('aceleracion', e.target.value)} required />
                                 </label>
 
-                                <label>Velocidad máxima (km/h)
-                                    <input type="number" min="50" max="500" step="1" value={datos.velocidad_max ?? ''}
-                                        onChange={(e) => cambiarValor('velocidad_max', e.target.value)} required />
+                                <label>
+                                    Velocidad máxima (km/h)
+                                    <input type="number" min="50" max="500" step="1"
+                                        value={vehiculo.velocidad_max} onChange={(e) => cambiarDato('velocidad_max', e.target.value)} required />
                                 </label>
-
                             </div>
                         </section>
 
@@ -160,11 +378,13 @@ export default function Vehiculos() {
                                 {VISTAS.map(({ campo, titulo }) => (
                                     <label className="formulario__imagen" key={campo}>
                                         <span>{titulo}</span>
-                                        <VistaPrevia archivo={imagenes[campo]} actual={actuales[campo]} />
+                                        <VistaPrevia referencia={(elemento) => {
+                                            referenciasImagenes.current[campo] = elemento
+                                        }} />
                                         <input type="file" accept=".png,.jpg,.jpeg,.webp"
-                                            onChange={(e) => cambiarImagen(campo, e.target.files)} />
+                                            onChange={(e) => cambiarDato(campo, e.target.files[0])} />
                                         <small>
-                                            {imagenes[campo]?.name || (actuales[campo] ? 'Cambiar imagen' : 'Seleccionar imagen')}
+                                            {vehiculo[campo]?.name || (vehiculo[campo] ? 'Cambiar imagen' : 'Seleccionar imagen')}
                                         </small>
                                     </label>
                                 ))}
@@ -174,33 +394,37 @@ export default function Vehiculos() {
                         <section className="formulario__seccion">
                             <h3>04 - Texto principal</h3>
 
-                            <label>Título principal
-                                <input type="text" maxLength={100} value={datos.titulo_principal ?? ''}
-                                    onChange={(e) => cambiarValor('titulo_principal', e.target.value)} required />
+                            <label>
+                                Título principal
+                                <input type="text" maxLength={100} value={vehiculo.titulo_principal}
+                                    onChange={(e) => cambiarDato('titulo_principal', e.target.value)} required />
                             </label>
 
-                            <label>Descripción
-                                <textarea rows="4" maxLength={1000} value={datos.texto_principal ?? ''}
-                                    onChange={(e) => cambiarValor('texto_principal', e.target.value)} required />
+                            <label>
+                                Descripción
+                                <textarea rows="4" maxLength={1000} value={vehiculo.texto_principal}
+                                    onChange={(e) => cambiarDato('texto_principal', e.target.value)} required />
                             </label>
                         </section>
 
                         <section className="formulario__seccion">
                             <h3>05 - Textos secundarios</h3>
 
-                            {datos.textos_secundarios.map((texto, index) => (
+                            {vehiculo.textos_secundarios.map((texto, index) => (
                                 <div className="formulario__texto-secundario" key={index}>
-                                    <label>Título {index + 1}
-                                        <input type="text" maxLength={100} value={texto.titulo ?? ''}
-                                            onChange={(e) => cambiarTexto(index, 'titulo', e.target.value)} required />
+                                    <label>
+                                        Título {index + 1}
+                                        <input type="text" maxLength={100} value={texto.titulo}
+                                            onChange={(e) => cambiarDatoTexto(index, 'titulo', e.target.value)} required />
                                     </label>
 
-                                    <label>Descripción
-                                        <textarea rows="3" maxLength={600} value={texto.texto ?? ''}
-                                            onChange={(e) => cambiarTexto(index, 'texto', e.target.value)} required />
+                                    <label>
+                                        Descripción
+                                        <textarea rows="3" maxLength={600} value={texto.texto}
+                                            onChange={(e) => cambiarDatoTexto(index, 'texto', e.target.value)} required />
                                     </label>
 
-                                    {datos.textos_secundarios.length > 1 && (
+                                    {vehiculo.textos_secundarios.length > 1 && (
                                         <button type="button" onClick={() => eliminarTexto(index)}>
                                             <FiX /> Eliminar
                                         </button>
@@ -208,27 +432,27 @@ export default function Vehiculos() {
                                 </div>
                             ))}
 
-                            {datos.textos_secundarios.length < 3 && (
-                                <button type="button" onClick={agregarTexto}>
-                                    + Texto secundario
-                                </button>
+                            {vehiculo.textos_secundarios.length < MAX_TEXTOS && (
+                                <button type="button" onClick={agregarTexto}>+ Texto secundario</button>
                             )}
                         </section>
 
                         <section className="formulario__seccion">
                             <h3>06 - Imágenes complementarias</h3>
                             <div className="formulario__imagenes">
-                                {datos.textos_secundarios.map((texto, index) => {
+                                {vehiculo.textos_secundarios.map((texto, index) => {
                                     const nombre = `imagen_texto_secundario_${index + 1}`
 
                                     return (
-                                        <label className="formulario__imagen" key={index}>
+                                        <label className="formulario__imagen" key={nombre}>
                                             <span>Texto secundario {index + 1}</span>
-                                            <VistaPrevia archivo={imagenes[nombre]} actual={texto.url_imagen} />
+                                            <VistaPrevia referencia={(elemento) => {
+                                                referenciasImagenes.current[nombre] = elemento
+                                            }} />
                                             <input type="file" accept=".png,.jpg,.jpeg,.webp"
-                                                onChange={(e) => cambiarImagen(nombre, e.target.files)} />
+                                                onChange={(e) => cambiarDatoTexto(index, 'archivo', e.target.files[0])} />
                                             <small>
-                                                {imagenes[nombre]?.name || (texto.url_imagen ? 'Cambiar imagen' : 'Seleccionar imagen')}
+                                                {texto.archivo?.name || (texto.url_imagen ? 'Cambiar imagen' : 'Seleccionar imagen')}
                                             </small>
                                         </label>
                                     )
@@ -238,19 +462,16 @@ export default function Vehiculos() {
 
                         <section className="formulario__seccion">
                             <h3>07 - Estado</h3>
-                            <Selector etiqueta="Estado" campo="estado" valor={datos.estado}
-                                opciones={OPCIONES.estado} onCambio={cambiarValor} />
+                            <Selector etiqueta="Estado" campo="estado" valor={vehiculo.estado}
+                                opciones={opciones.estados} onCambio={cambiarDato} />
                         </section>
 
                         <div className="formulario__acciones">
                             <button type="submit" disabled={enviando}>
-                                {enviando
-                                    ? 'Guardando...'
-                                    : formAbierto === 'nuevo' ? 'Guardar vehículo' : 'Guardar cambios'}
+                                {enviando ? 'Guardando...' : formAbierto === 'nuevo' ? 'Guardar vehículo' : 'Guardar cambios'}
                             </button>
                             <button type="button" onClick={cerrarFormulario}>Cancelar</button>
                         </div>
-
                     </form>
                 </div>
             )}

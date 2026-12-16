@@ -28,16 +28,6 @@ export default function App() {
     return { rol }
   })
 
-  const [auto, setAuto] = useState(() => {
-    const guardado = sessionStorage.getItem('autoSeleccionado')
-    return guardado ? JSON.parse(guardado) : null
-  })
-
-  function seleccionarAuto(autoElegido) {
-    setAuto(autoElegido)
-    sessionStorage.setItem('autoSeleccionado', JSON.stringify(autoElegido))
-  }
-
   return (
     <Router>
 
@@ -52,16 +42,12 @@ export default function App() {
 
           <Switch>
             <Route path="/" component={Home} />
-            <Route path="/Modelos">
-              <Listadoprod onSeleccionarAuto={seleccionarAuto} />
-            </Route>
+            <Route path="/Modelos"><Listadoprod/></Route>
             <Route path="/Quienes_somos" component={Quienes_somos} />
             <Route path="/Consultas" component={Consultas} />
             <Route path="/Tendencias" component={Tendencias} />
 
-            <Route path="/usuario/Vista_producto/:id">
-              <Vista_producto auto={auto} />
-            </Route>
+            <Route path="/usuario/Vista_producto/:id" component={Vista_producto} />
 
             <Route>
               <h1>Página no encontrada</h1>

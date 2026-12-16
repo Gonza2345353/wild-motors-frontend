@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import '../../styles/Filtroprod.css'
@@ -8,101 +9,148 @@ import coupe from '../../imagenes/Filtrocategoria/coupe.png'
 import descapotable from '../../imagenes/Filtrocategoria/descapotable.png'
 import superdeportivo from '../../imagenes/Filtrocategoria/superdeportivo.png'
 
+const API = 'http://localhost:3000/api/vehiculos'
+
+const OPCIONES_VACIAS = {
+    marcas: [],
+    tipos: []
+}
+
+const FILTROS_VACIOS = {
+    categoria: '',
+    marcas: [],
+    precioMinimo: '',
+    precioMaximo: ''
+}
+
 const imagenesCategorias = {
-  'SUV Deportivo': suvdeportivo,
-  'Sedán': sedan,
-  'Coupé': coupe,
-  'Descapotable': descapotable,
-  'SuperDeportivo': superdeportivo
+    'SUV Deportivo': suvdeportivo,
+    'Sedán': sedan,
+    'Coupé': coupe,
+    'Descapotable': descapotable,
+    'SuperDeportivo': superdeportivo
 }
 
 export default function Filrosprod({ onCambios, onLimpiar }) {
-  const [categorias, setCategorias] = useState([])
-  const [marcas, setMarcas] = useState([])
+    const [opciones, setOpciones] = useState(OPCIONES_VACIAS)
+    const [filtros, setFiltros] = useState(FILTROS_VACIOS)
 
-  const config = {
-    headers: { Authorization: localStorage.getItem('token') }
-  }
+    useEffect(() => {
+        axios.get(`${API}/opciones`)
+            .then((res) => setOpciones(res.data))
+            .catch((error) => console.error('Error al consultar opciones:', error))
+    }, [])
 
-  useEffect(() => {
-    axios.get('http://localhost:3000/api/tipo-vehiculo', config)
-      .then((res) => setCategorias(res.data.tipo_vehiculos))
-      .catch((error) => console.error(error))
+    function cambiarFiltro(campo, valor) {
+        const nuevosFiltros = {
+            ...filtros,
+            [campo]: valor
+        }
 
-    axios.get('http://localhost:3000/api/marcas', config)
-      .then((res) => setMarcas(res.data.marcas))
-      .catch((error) => console.error(error))
-  }, [])
+        setFiltros(nuevosFiltros)
+        onCambios(nuevosFiltros)
+    }
 
-  function leerFiltros(e) {
-    const datos = new FormData(e.currentTarget)
-    onCambios({
-      categoria: datos.get('categoria'),
-      marcas: datos.getAll('marca'),
-      precioMinimo: datos.get('precio-minimo'),
-      precioMaximo: datos.get('precio-maximo')
-    })
-  }
+    function cambiarMarca(id) {
+        const marcas = filtros.marcas.includes(String(id))
+            ? filtros.marcas.filter((marca) => marca !== String(id))
+            : [...filtros.marcas, String(id)]
 
-  function limpiarFiltros() {
-    onCambios({categoria: '', marcas: [], precioMinimo: '', precioMaximo: ''})
-    onLimpiar?.()
-  }
+        cambiarFiltro('marcas', marcas)
+    }
 
-  return (
-    <aside className="filtros" aria-label="Filtros de búsqueda">
-      <form onChange={leerFiltros} onReset={limpiarFiltros}>
+    function limpiarFiltros() {
+        setFiltros({ ...FILTROS_VACIOS })
+        onCambios({ ...FILTROS_VACIOS })
+        onLimpiar?.()
+    }
 
-        <fieldset className="filtros__grupo">
-          <legend className="filtros__titulo">Categoría</legend>
+    return (
+        <aside className="filtros" aria-label="Filtros de búsqueda">
+            <form onSubmit={(e) => e.preventDefault()}>
 
-          <div className="filtros__categorias">
-            {categorias.map((cat) => (
-              <label key={cat.tipo_id} className="filtros__opcion">
-                <input className="filtros__control" type="radio" name="categoria" value={cat.tipo_id} />
-                <span className="filtros__tile">
-                  <img src={imagenesCategorias[cat.nombre]} alt="" />
-                  <span>{cat.nombre}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+                <fieldset className="filtros__grupo">
+                    <legend className="filtros__titulo">Categoría</legend>
 
-        <fieldset className="filtros__grupo">
-          <legend className="filtros__titulo">Marca</legend>
+                    <div className="filtros__categorias">
+                        {opciones.tipos.map((cat) => (
+                            <label key={cat.id} className="filtros__opcion">
+                                <input
+                                    className="filtros__control"
+                                    type="radio"
+                                    name="categoria"
+                                    value={cat.id}
+                                    checked={String(filtros.categoria) === String(cat.id)}
+                                    onChange={() => cambiarFiltro('categoria', String(cat.id))}
+                                />
 
-          <div className="filtros__marcas">
-            {marcas.map((marca) => (
-              <label key={marca.marca_id} className="filtros__opcion">
-                <input className="filtros__control" type="checkbox" name="marca" value={marca.marca_id} />
-                <span className="filtros__chip">{marca.nombre}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+                                <span className="filtros__tile">
+                                    <img src={imagenesCategorias[cat.nombre]} alt="" />
+                                    <span>{cat.nombre}</span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
 
-        <fieldset className="filtros__grupo">
-          <legend className="filtros__titulo">Precio</legend>
+                <fieldset className="filtros__grupo">
+                    <legend className="filtros__titulo">Marca</legend>
 
-          <div className="filtros__precio">
-            <label>
-              <span>Mínimo</span>
-              <input type="number" name="precio-minimo" min="0" placeholder="USD" />
-            </label>
+                    <div className="filtros__marcas">
+                        {opciones.marcas.map((marca) => (
+                            <label key={marca.id} className="filtros__opcion">
+                                <input
+                                    className="filtros__control"
+                                    type="checkbox"
+                                    name="marca"
+                                    value={marca.id}
+                                    checked={filtros.marcas.includes(String(marca.id))}
+                                    onChange={() => cambiarMarca(marca.id)}
+                                />
 
-            <label>
-              <span>Máximo</span>
-              <input type="number" name="precio-maximo" min="0" placeholder="USD" />
-            </label>
-          </div>
-        </fieldset>
+                                <span className="filtros__chip">{marca.nombre}</span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
 
-        <button type="reset" className="filtros__limpiar">
-          Limpiar filtros
-        </button>
+                <fieldset className="filtros__grupo">
+                    <legend className="filtros__titulo">Precio</legend>
 
-      </form>
-    </aside>
-  )
+                    <div className="filtros__precio">
+                        <label>
+                            <span>Mínimo</span>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="USD"
+                                value={filtros.precioMinimo}
+                                onChange={(e) => cambiarFiltro('precioMinimo', e.target.value)}
+                            />
+                        </label>
+
+                        <label>
+                            <span>Máximo</span>
+                            <input
+                                type="number"
+                                min="0"
+                                placeholder="USD"
+                                value={filtros.precioMaximo}
+                                onChange={(e) => cambiarFiltro('precioMaximo', e.target.value)}
+                            />
+                        </label>
+                    </div>
+                </fieldset>
+
+                <button
+                    type="button"
+                    className="filtros__limpiar"
+                    onClick={limpiarFiltros}
+                >
+                    Limpiar filtros
+                </button>
+
+            </form>
+        </aside>
+    )
 }
