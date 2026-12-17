@@ -34,20 +34,6 @@ function VistaPrevia({ referencia }) {
     return <img ref={referencia} alt="Vista previa" className="formulario__vista-previa" />
 }
 
-function Selector({ etiqueta, campo, valor, opciones = [], onCambio }) {
-    return (
-        <label>
-            {etiqueta}
-            <select value={valor ?? ''} onChange={(e) => onCambio(campo, e.target.value)} required>
-                <option value="">Seleccionar</option>
-                {opciones.map(({ id, nombre }) => (
-                    <option key={id} value={nombre}>{nombre}</option>
-                ))}
-            </select>
-        </label>
-    )
-}
-
 export default function Vehiculos() {
     const [vehiculo, cambiarValor, cambiarTexto, agregarTexto, eliminarTexto, llenarFormulario] = useVehiculos()
 
@@ -71,14 +57,17 @@ export default function Vehiculos() {
 
     const imagenValida = (archivo) => {
         const extension = archivo.name.split('.').pop().toLowerCase()
+
         if (!EXTENSIONES_PERMITIDAS.includes(extension)) {
             alert('Solo se permiten imágenes PNG, JPG, JPEG o WEBP')
             return false
         }
+
         if (archivo.size > MAX_MB * 1024 * 1024) {
             alert('La imagen no puede superar los 5 MB')
             return false
         }
+
         return true
     }
 
@@ -290,8 +279,15 @@ export default function Vehiculos() {
                             <h3>01 - Información general</h3>
                             <div className="formulario__grid">
 
-                                <Selector etiqueta="Marca" campo="marca" valor={vehiculo.marca}
-                                    opciones={opciones.marcas} onCambio={cambiarDato} />
+                                <label>
+                                    Marca
+                                    <select value={vehiculo.marca} onChange={(e) => cambiarDato('marca', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.marcas.map((marca) => (
+                                            <option key={marca.id} value={marca.nombre}>{marca.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
 
                                 <label>
                                     Modelo
@@ -311,11 +307,26 @@ export default function Vehiculos() {
                                         value={vehiculo.precio} onChange={(e) => cambiarDato('precio', e.target.value)} required />
                                 </label>
 
-                                <Selector etiqueta="Tipo de vehículo" campo="tipo" valor={vehiculo.tipo}
-                                    opciones={opciones.tipos} onCambio={cambiarDato} />
+                                <label>
+                                    Tipo de vehículo
+                                    <select value={vehiculo.tipo} onChange={(e) => cambiarDato('tipo', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.tipos.map((tipo) => (
+                                            <option key={tipo.id} value={tipo.nombre}>{tipo.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
 
-                                <Selector etiqueta="Color" campo="color" valor={vehiculo.color}
-                                    opciones={opciones.colores} onCambio={cambiarDato} />
+                                <label>
+                                    Color
+                                    <select value={vehiculo.color} onChange={(e) => cambiarDato('color', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.colores.map((color) => (
+                                            <option key={color.id} value={color.nombre}>{color.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
+
                             </div>
                         </section>
 
@@ -323,8 +334,15 @@ export default function Vehiculos() {
                             <h3>02 - Características técnicas</h3>
                             <div className="formulario__grid">
 
-                                <Selector etiqueta="Motorización" campo="motorizacion" valor={vehiculo.motorizacion}
-                                    opciones={opciones.motorizaciones} onCambio={cambiarDato} />
+                                <label>
+                                    Motorización
+                                    <select value={vehiculo.motorizacion} onChange={(e) => cambiarDato('motorizacion', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.motorizaciones.map((motorizacion) => (
+                                            <option key={motorizacion.id} value={motorizacion.nombre}>{motorizacion.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
 
                                 <label>
                                     Motor
@@ -341,7 +359,8 @@ export default function Vehiculos() {
                                 <label>
                                     Cilindrada (cc)
                                     <input type="number" min="50" max="10000" step="1"
-                                        value={vehiculo.cilindrada} disabled={vehiculo.motorizacion === 'Eléctrico'}
+                                        value={vehiculo.cilindrada}
+                                        disabled={vehiculo.motorizacion === 'Eléctrico'}
                                         onChange={(e) => cambiarDato('cilindrada', e.target.value)}
                                         required={vehiculo.motorizacion !== 'Eléctrico'} />
                                 </label>
@@ -352,11 +371,25 @@ export default function Vehiculos() {
                                         value={vehiculo.kilometraje} onChange={(e) => cambiarDato('kilometraje', e.target.value)} required />
                                 </label>
 
-                                <Selector etiqueta="Transmisión" campo="transmision" valor={vehiculo.transmision}
-                                    opciones={opciones.transmisiones} onCambio={cambiarDato} />
+                                <label>
+                                    Transmisión
+                                    <select value={vehiculo.transmision} onChange={(e) => cambiarDato('transmision', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.transmisiones.map((transmision) => (
+                                            <option key={transmision.id} value={transmision.nombre}>{transmision.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
 
-                                <Selector etiqueta="Tracción" campo="traccion" valor={vehiculo.traccion}
-                                    opciones={opciones.tracciones} onCambio={cambiarDato} />
+                                <label>
+                                    Tracción
+                                    <select value={vehiculo.traccion} onChange={(e) => cambiarDato('traccion', e.target.value)} required>
+                                        <option value="">Seleccionar</option>
+                                        {opciones.tracciones.map((traccion) => (
+                                            <option key={traccion.id} value={traccion.nombre}>{traccion.nombre}</option>
+                                        ))}
+                                    </select>
+                                </label>
 
                                 <label>
                                     Aceleración 0-100 km/h (s)
@@ -369,6 +402,7 @@ export default function Vehiculos() {
                                     <input type="number" min="50" max="500" step="1"
                                         value={vehiculo.velocidad_max} onChange={(e) => cambiarDato('velocidad_max', e.target.value)} required />
                                 </label>
+
                             </div>
                         </section>
 
@@ -462,8 +496,16 @@ export default function Vehiculos() {
 
                         <section className="formulario__seccion">
                             <h3>07 - Estado</h3>
-                            <Selector etiqueta="Estado" campo="estado" valor={vehiculo.estado}
-                                opciones={opciones.estados} onCambio={cambiarDato} />
+
+                            <label>
+                                Estado
+                                <select value={vehiculo.estado} onChange={(e) => cambiarDato('estado', e.target.value)} required>
+                                    <option value="">Seleccionar</option>
+                                    {opciones.estados.map((estado) => (
+                                        <option key={estado.id} value={estado.nombre}>{estado.nombre}</option>
+                                    ))}
+                                </select>
+                            </label>
                         </section>
 
                         <div className="formulario__acciones">
