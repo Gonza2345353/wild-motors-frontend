@@ -96,9 +96,9 @@ export default function Filrosprod({ onCambios, onLimpiar }) {
                 <fieldset className="filtros__grupo">
                     <legend className="filtros__titulo">Marca</legend>
 
-                    <div className="filtros__marcas">
+                    <div className="filtros__marcas" >
                         {opciones.marcas.map((marca) => (
-                            <label key={marca.id} className="filtros__opcion">
+                            <label key={marca.id} className="filtros__opcion" title={marca.des}>
                                 <input
                                     className="filtros__control"
                                     type="checkbox"

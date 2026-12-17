@@ -85,7 +85,7 @@ function Contenido({ usuario }) {
                 <Route path="/" component={Panel} />
                 <Route path="/admin/vehiculos" component={Vehiculos} />
 
-                <Route path="/admin/vehiculos/:id/editar">
+                <Route path="/admin/vehiculos/:id">
                   <h1>Editar vehículo</h1>
                 </Route>
 
