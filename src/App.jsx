@@ -1,6 +1,7 @@
+
 import './App.css'
-import { Router, Switch, Route } from 'wouter'
-import { useState } from 'react'
+import { Router, Switch, Route, useLocation } from 'wouter'
+import { useState, useEffect } from 'react'
 
 import Home from './componentes/usuario/Home'
 import Header from './componentes/UsuariosAdmin/Header'
@@ -18,19 +19,33 @@ import ConsultasAdmin from './componentes/admin/Consultas'
 import Vehiculos from './componentes/admin/Vehiculos'
 import Usuarios from './componentes/admin/Usuarios'
 
-
 export default function App() {
 
   const [usuario] = useState(() => {
     const token = sessionStorage.getItem('token')
     const rol = sessionStorage.getItem('rol')
+
     if (!token || !rol) return null
+
     return { rol }
   })
 
   return (
     <Router>
+      <Contenido usuario={usuario} />
+    </Router>
+  )
+}
 
+function Contenido({ usuario }) {
+  const [ubicacion] = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [ubicacion])
+
+  return (
+    <>
       {!usuario ? (
 
         <Login />
@@ -42,11 +57,12 @@ export default function App() {
 
           <Switch>
             <Route path="/" component={Home} />
-            <Route path="/Modelos"><Listadoprod/></Route>
+            <Route path="/Modelos">
+              <Listadoprod />
+            </Route>
             <Route path="/Quienes_somos" component={Quienes_somos} />
             <Route path="/Consultas" component={Consultas} />
             <Route path="/Tendencias" component={Tendencias} />
-
             <Route path="/usuario/Vista_producto/:id" component={Vista_producto} />
 
             <Route>
@@ -63,7 +79,6 @@ export default function App() {
           <Header admin={true} />
 
           <div className="admin__estructura">
-
             <Aside />
 
             <main className="admin__contenido">
@@ -83,8 +98,8 @@ export default function App() {
                 </Route>
               </Switch>
             </main>
-
           </div>
+
           <Footer />
         </div>
 
@@ -93,7 +108,6 @@ export default function App() {
         <h1>Rol no autorizado</h1>
 
       )}
-
-    </Router>
+    </>
   )
 }
