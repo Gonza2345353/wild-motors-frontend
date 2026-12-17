@@ -33,10 +33,7 @@ export default function Usuarios() {
 
       setUsuarios(anteriores =>
         anteriores.map(u =>
-          u.usuario_id === usuario.usuario_id
-            ? { ...u, acceso }
-            : u
-        )
+          u.usuario_id === usuario.usuario_id ? { ...u, acceso } : u)
       )
 
     } catch (error) {
