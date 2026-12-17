@@ -199,8 +199,7 @@ export default function Vehiculos() {
             const formulario = new FormData()
 
             Object.entries(vehiculo).forEach(([campo, valor]) => {
-                if (campo === 'textos_secundarios' ||
-                    VISTAS.some((imagen) => imagen.campo === campo)) return
+                if (campo === 'textos_secundarios' || VISTAS.some((imagen) => imagen.campo === campo)) return
 
                 formulario.append(campo, valor ?? '')
             })
